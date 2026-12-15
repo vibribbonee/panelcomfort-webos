@@ -295,7 +295,7 @@ if [ "${1:-}" = "--calculate" ]; then echo "39 off night 20"; else echo applied 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def cgi(self, name, query, config, remote="192.168.0.22", body=None, extra_env=None):
+    def cgi(self, name, query, config, remote="192.0.2.22", body=None, extra_env=None):
         write(self.root / "config.env", config)
         script = rebase_script(SCRIPTS / name, self.root)
         env = os.environ.copy()

@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.panelcomfort.const import DOMAIN
 
-HOST, PORT, DEVICE = "192.168.0.50", 8765, "pc-0123456789abcdef"
+HOST, PORT, DEVICE = "192.0.2.50", 8765, "pc-0123456789abcdef"
 BASE = f"http://{HOST}:{PORT}/cgi-bin/panelcomfort-ha.cgi"
 STATUS = {
     "ok": True, "device_id": DEVICE, "phase": "evening", "backlight": 42,
@@ -143,7 +143,7 @@ async def test_no_lux_is_sent_for_time_based_brightness(hass, aioclient_mock):
 
 
 async def test_tv_found_at_a_new_address_after_dhcp_change(hass, aioclient_mock):
-    new_host = "192.168.0.77"
+    new_host = "192.0.2.77"
     aioclient_mock.get(BASE, exc=aiohttp.ClientConnectionError())
     aioclient_mock.get(f"http://{new_host}:{PORT}/cgi-bin/panelcomfort-ha.cgi", json=STATUS)
     entry = _entry()
