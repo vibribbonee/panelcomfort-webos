@@ -295,7 +295,7 @@ if [ "${1:-}" = "--calculate" ]; then echo "39 off night 20"; else echo applied 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def cgi(self, name, query, config, remote="192.0.2.22", body=None, extra_env=None):
+    def cgi(self, name, query, config, remote="10.0.2.22", body=None, extra_env=None):
         write(self.root / "config.env", config)
         script = rebase_script(SCRIPTS / name, self.root)
         env = os.environ.copy()
@@ -347,7 +347,7 @@ if [ "${1:-}" = "--calculate" ]; then echo "39 off night 20"; else echo applied 
         res = self.cgi("panelcomfort-web.cgi", "action=status", conf)
         self.assertIn("Status: 404 Not Found", res.stdout)
         conf = "WEB_UI_ENABLED=1\nHA_API_ENABLED=0\nENABLED=1\nEYE_ENABLED=1\n"
-        res = self.cgi("panelcomfort-web.cgi", "", conf, body="action=movie_on", extra_env={"HTTP_ORIGIN":"http://attacker.invalid", "HTTP_HOST":"192.0.2.186:8765"})
+        res = self.cgi("panelcomfort-web.cgi", "", conf, body="action=movie_on", extra_env={"HTTP_ORIGIN":"http://attacker.invalid", "HTTP_HOST":"10.0.2.186:8765"})
         self.assertIn("Status: 403 Forbidden", res.stdout)
         self.assertFalse((self.root / "override.flag").exists())
 
