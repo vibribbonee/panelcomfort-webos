@@ -12,10 +12,12 @@ from .const import (
     CONF_DEVICE_ID,
     CONF_ENTITY_KEY,
     CONF_HOST,
+    CONF_PAIR_TOKEN,
     CONF_PORT,
     DEFAULT_PORT,
     DOMAIN,
 )
+from .coordinator import AlreadyPaired, async_pair
 from .discovery import async_device_from_ssdp, async_discover_devices, async_probe_host
 
 
@@ -125,6 +127,24 @@ class PanelComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema({}),
             description_placeholders={"host": device[CONF_HOST]},
         )
+
+    async def async_step_reauth(self, entry_data: dict[str, Any]):
+        """The TV refused this Home Assistant's token (it was told to forget it, or reset)."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None):
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                token = await async_pair(self.hass, entry.data[CONF_HOST], int(entry.data.get(CONF_PORT, DEFAULT_PORT)))
+            except AlreadyPaired:
+                errors["base"] = "still_paired"
+            except Exception:  # noqa: BLE001 - any failure means "try again"
+                errors["base"] = "cannot_connect"
+            else:
+                return self.async_update_reload_and_abort(entry, data_updates={CONF_PAIR_TOKEN: token})
+        return self.async_show_form(step_id="reauth_confirm", data_schema=vol.Schema({}), errors=errors)
 
     @staticmethod
     def _entry_data(device: dict[str, Any]) -> dict[str, Any]:

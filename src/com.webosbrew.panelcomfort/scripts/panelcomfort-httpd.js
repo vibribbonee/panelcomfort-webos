@@ -91,6 +91,7 @@ function runCgi(req, res, requestUrl, pathname, script, body, onFinished) {
   env.HTTP_ORIGIN = req.headers.origin || '';
   env.HTTP_USER_AGENT = req.headers['user-agent'] || '';
   env.HTTP_ACCEPT = req.headers.accept || '';
+  env.HTTP_X_PANELCOMFORT_TOKEN = req.headers['x-panelcomfort-token'] || '';
 
   var proc;
   var chunks = [];

@@ -19,7 +19,7 @@ BASE = pathlib.Path(__file__).resolve().parents[1]
 APP = BASE / "src/com.webosbrew.panelcomfort"
 SCRIPTS = APP / "scripts"
 HA = BASE / "custom_components/panelcomfort"
-VERSION = "0.3.23"
+VERSION = "0.3.24"
 
 
 def run(cmd, *, env=None, cwd=None, input_text=None, check=True):
@@ -332,6 +332,22 @@ if [ "${1:-}" = "--calculate" ]; then echo "39 off night 20"; else echo applied 
         res = self.cgi("panelcomfort-ha.cgi", "brightness_offset=31", conf)
         self.assertIn("Status: 400 Bad Request", res.stdout)
         self.assertNotRegex((self.root / "config.env").read_text(), r"(?m)^HA_BRIGHTNESS_OFFSET=31$")
+
+    def test_ha_api_pairs_once_then_needs_the_token(self):
+        conf = "HA_API_ENABLED=1\nHA_DEVICE_ID=0123456789abcdef01234567\nENABLED=1\nEYE_ENABLED=1\n"
+        res = self.cgi("panelcomfort-ha.cgi", "action=status", conf)
+        self.assertIn('"paired":false', res.stdout)  # unpaired: open, as before
+        res = self.cgi("panelcomfort-ha.cgi", "action=pair", conf)
+        token = json.loads(re.split(r"\r?\n\r?\n", res.stdout, maxsplit=1)[1])["token"]
+        self.assertRegex(token, r"^[0-9a-f]{48}$")
+        self.assertEqual(0o600, (self.root / "ha-token").stat().st_mode & 0o777)
+        self.assertIn("Status: 409 Conflict", self.cgi("panelcomfort-ha.cgi", "action=pair", conf).stdout)
+        self.assertIn("Status: 401 Unauthorized", self.cgi("panelcomfort-ha.cgi", "action=status", conf).stdout)
+        wrong = self.cgi("panelcomfort-ha.cgi", "movie=on", conf, extra_env={"HTTP_X_PANELCOMFORT_TOKEN": "0" * 48})
+        self.assertIn("Status: 401 Unauthorized", wrong.stdout)
+        self.assertFalse((self.root / "override.flag").exists())
+        ok = self.cgi("panelcomfort-ha.cgi", "action=status", conf, extra_env={"HTTP_X_PANELCOMFORT_TOKEN": token})
+        self.assertIn('"paired":true', ok.stdout)
 
     def test_discovery_returns_expected_stable_identity(self):
         conf = "HA_API_ENABLED=1\nHA_API_PORT=8765\nHA_DEVICE_ID=0123456789abcdef01234567\n"

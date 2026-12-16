@@ -182,3 +182,43 @@ async def test_led_dark_room_curve_switch(hass, aioclient_mock):
     )
     assert any(url.query.get("hyperhdr_dark_curve") == "on" for _m, url, *_ in aioclient_mock.mock_calls)
     assert hass.states.get("switch.panelcomfort_tv_led_dark_room_curve").state == "on"
+
+
+async def test_an_unpaired_tv_is_claimed_and_the_token_is_sent(hass, aioclient_mock):
+    aioclient_mock.get(f"{BASE}?action=pair", json={"ok": True, "device_id": DEVICE, "token": "ab" * 24})
+    aioclient_mock.get(BASE, json={**STATUS, "paired": False})
+    entry = _entry()
+    await _setup(hass, entry)
+    assert entry.data["pair_token"] == "ab" * 24
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(BASE, json={**STATUS, "paired": True})
+    await entry.runtime_data.async_refresh()
+    _method, _url, _data, headers = aioclient_mock.mock_calls[-1]
+    assert headers["X-PanelComfort-Token"] == "ab" * 24
+
+
+async def test_a_refused_token_asks_to_pair_again(hass, aioclient_mock):
+    aioclient_mock.get(BASE, status=401, json={"ok": False, "error": "pairing token required"})
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=3, unique_id=DEVICE, title="PanelComfort TV",
+        data={"host": HOST, "port": PORT, "device_id": DEVICE, "entity_key": "bedroom", "pair_token": "cd" * 24},
+    )
+    entry.add_to_hass(hass)
+    with patch("custom_components.panelcomfort.coordinator.async_find_device", return_value=None) as find:
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert not find.called  # the right TV refused: no network sweep
+    assert any(flow["context"]["source"] == "reauth" for flow in hass.config_entries.flow.async_progress())
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE}?action=pair", status=409, json={"ok": False})
+    flow = next(f for f in hass.config_entries.flow.async_progress() if f["context"]["source"] == "reauth")
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    assert result["errors"] == {"base": "still_paired"}
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{BASE}?action=pair", json={"ok": True, "device_id": DEVICE, "token": "ef" * 24})
+    aioclient_mock.get(BASE, json={**STATUS, "paired": True})
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    assert result["reason"] == "reauth_successful"
+    assert entry.data["pair_token"] == "ef" * 24

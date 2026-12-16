@@ -1,5 +1,6 @@
 #!/bin/sh
-# Tokenless Home Assistant API, restricted to private IPv4 clients.
+# Home Assistant API for private IPv4 clients. The first Home Assistant to call action=pair gets a token; from then
+# on every call needs it (X-PanelComfort-Token). "Forget Home Assistant" in the TV app removes it to pair again.
 ROOT_DIR=/var/lib/webosbrew/panelcomfort
 CFG="$ROOT_DIR/config.env"
 LOG="$ROOT_DIR/service.log"
@@ -44,6 +45,24 @@ acquire_config_lock(){
 [ "${HA_API_ENABLED:-0}" = 1 ] || respond_error '404 Not Found' 'Home Assistant API is disabled'
 local_client || respond_error '403 Forbidden' 'private IPv4 client required'
 [ -n "${HA_DEVICE_ID:-}" ] || respond_error '503 Service Unavailable' 'device ID unavailable'
+TOKEN_FILE="$ROOT_DIR/ha-token"
+if [ "${QUERY_STRING:-}" = action=pair ]; then
+  [ -s "$TOKEN_FILE" ] && respond_error '409 Conflict' 'already paired with Home Assistant; choose Forget Home Assistant in the TV app to pair again'
+  token=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+  [ "${#token}" -eq 48 ] || respond_error '500 Internal Server Error' 'could not create a token'
+  # noclobber: of two Home Assistants pairing at once, only one gets the token
+  ( set -C; printf '%s\n' "$token" > "$TOKEN_FILE" ) 2>/dev/null || respond_error '409 Conflict' 'already paired with Home Assistant'
+  chmod 600 "$TOKEN_FILE"
+  printf 'Status: 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n'
+  printf '{"ok":true,"device_id":"%s","token":"%s"}\n' "$HA_DEVICE_ID" "$token"
+  exit 0
+fi
+if [ -s "$TOKEN_FILE" ]; then
+  [ "${HTTP_X_PANELCOMFORT_TOKEN:-}" = "$(cat "$TOKEN_FILE" 2>/dev/null)" ] || respond_error '401 Unauthorized' 'pairing token required'
+  paired=true
+else
+  paired=false  # not paired yet: open like older versions, so updating the TV first breaks nothing
+fi
 movie_override(){ [ -f "$ROOT_DIR/override.flag" ]; }
 CONFIG_LOCK="$ROOT_DIR/config-write.lock"
 case "${QUERY_STRING:-}" in action=status|status=1) ;; *) acquire_config_lock;; esac
@@ -229,5 +248,5 @@ lux_max=${AMBIENT_LUX_MAX:-500}; valid_lux_bound "$lux_max" && [ "$lux_max" -ge 
 [ "$lux_min" -lt "$lux_max" ] 2>/dev/null || { lux_min=5; lux_max=500; }
 lux_stability=${LUX_STABILITY:-10}; valid_lux_stability "$lux_stability" || lux_stability=10
 ambient_offset=${AMBIENT_BRIGHTNESS_OFFSET:-0}; valid_int_range "$ambient_offset" -30 30 || ambient_offset=0
-printf '{"ok":true,"device_id":"%s","movie_override":%s,"movie_brightness_enabled":%s,"movie_brightness":%s,"service_enabled":%s,"eye_comfort":"%s","eye_schedule_enabled":%s,"eye_comfort_mode":"%s","eye_lux_threshold":%s,"backlight":%s,"backlight_offset":%s,"min_brightness":%s,"max_brightness":%s,"hyperhdr_min_brightness":%s,"hyperhdr_max_brightness":%s,"ambient_lux":%s,"ambient_lux_min":%s,"ambient_lux_max":%s,"lux_stability":%s,"ambient_brightness_offset":%s,"fade_method":"%s","fade_curve":"%s","dim_mode":"%s","dim_start":"%s","dim_duration":%s,"up_mode":"%s","undim_start":"%s","undim_duration":%s,"eye_timing":"%s","eye_start":"%s","eye_end":"%s","eye_start_offset":%s,"eye_end_offset":%s,"sunset_offset":%s,"sunrise_offset":%s,"sunset_lat":%s,"sunset_lon":%s,"hyperhdr_enabled":%s,"profile_protection_enabled":%s,"hyperhdr_brightness":%s,"hyperhdr_dark_curve":%s,"screen_apply_status":"%s","screen_apply_backlight":%s,"screen_apply_updated":%s,"phase":"%s"}\n' \
+printf '{"ok":true,"device_id":"%s","paired":'"$paired"',"movie_override":%s,"movie_brightness_enabled":%s,"movie_brightness":%s,"service_enabled":%s,"eye_comfort":"%s","eye_schedule_enabled":%s,"eye_comfort_mode":"%s","eye_lux_threshold":%s,"backlight":%s,"backlight_offset":%s,"min_brightness":%s,"max_brightness":%s,"hyperhdr_min_brightness":%s,"hyperhdr_max_brightness":%s,"ambient_lux":%s,"ambient_lux_min":%s,"ambient_lux_max":%s,"lux_stability":%s,"ambient_brightness_offset":%s,"fade_method":"%s","fade_curve":"%s","dim_mode":"%s","dim_start":"%s","dim_duration":%s,"up_mode":"%s","undim_start":"%s","undim_duration":%s,"eye_timing":"%s","eye_start":"%s","eye_end":"%s","eye_start_offset":%s,"eye_end_offset":%s,"sunset_offset":%s,"sunrise_offset":%s,"sunset_lat":%s,"sunset_lon":%s,"hyperhdr_enabled":%s,"profile_protection_enabled":%s,"hyperhdr_brightness":%s,"hyperhdr_dark_curve":%s,"screen_apply_status":"%s","screen_apply_backlight":%s,"screen_apply_updated":%s,"phase":"%s"}\n' \
   "$HA_DEVICE_ID" "$override" "$movie_brightness_enabled" "${MOVIE_BRIGHTNESS:-80}" "$enabled" "$eye" "$eye_schedule" "$eye_mode" "$eye_lux_threshold" "$backlight" "$offset" "${MIN_BRIGHTNESS:-18}" "${MAX_BRIGHTNESS:-80}" "${HYPERHDR_MIN_BRIGHTNESS:-12}" "${HYPERHDR_MAX_BRIGHTNESS:-60}" "$lux" "$lux_min" "$lux_max" "$lux_stability" "$ambient_offset" "$fade_method" "$fade_curve" "$dim_mode" "${DIM_START:-21:00}" "${DIM_DURATION:-60}" "$up_mode" "${UNDIM_START:-06:30}" "${UNDIM_DURATION:-45}" "$eye_timing" "${EYE_START:-21:30}" "${EYE_END:-06:30}" "${EYE_START_OFFSET:-15}" "${EYE_END_OFFSET:-0}" "${SUNSET_OFFSET:--20}" "${SUNRISE_OFFSET:-0}" "$latitude" "$longitude" "$hdr_enabled" "$profile_protection_enabled" "$hdr_brightness" "$hdr_dark_curve" "$apply_status" "$apply_backlight" "$apply_updated" "$phase"

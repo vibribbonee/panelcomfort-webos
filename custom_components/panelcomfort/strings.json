@@ -20,17 +20,23 @@
       "confirm": {
         "title": "Add PanelComfort",
         "description": "Add the PanelComfort TV at {host}? Movie Mode, brightness schedule, Eye Comfort, picture profile protection, calculation settings, time and brightness controls, and live status sensors will be created."
+      },
+      "reauth_confirm": {
+        "title": "Pair with the TV again",
+        "description": "The TV no longer accepts this Home Assistant. On the TV, open PanelComfort → Home Assistant and choose Forget Home Assistant, then select Submit here."
       }
     },
     "error": {
       "cannot_find_device": "No TV was found during the network scan. Enter the TV IP and port below to pair manually, or verify that Home Assistant is enabled on the TV.",
       "cannot_connect": "Could not reach the PanelComfort endpoint at that address and port.",
       "invalid_host": "Enter a the TV’s private local IPv4 address.",
-      "invalid_port": "Enter a port number from 1 to 65535."
+      "invalid_port": "Enter a port number from 1 to 65535.",
+      "still_paired": "The TV is still paired. Choose Forget Home Assistant in the PanelComfort app on the TV first."
     },
     "abort": {
       "already_configured": "This PanelComfort TV is already configured.",
-      "cannot_connect": "Could not contact the discovered PanelComfort TV."
+      "cannot_connect": "Could not contact the discovered PanelComfort TV.",
+      "reauth_successful": "Paired with the TV again."
     }
   },
   "options": {

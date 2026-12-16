@@ -30,7 +30,7 @@ Tested on LG UP78 (43UP78006LB), webOS 6.3.2-425.
 - Use **Ambient LEDs → Connection settings** to test HyperHDR and select your instances.
 - Use **Movie Mode** for a temporary brightness override.
 
-Enable the Home Assistant API or optional browser dashboard on a trusted local network. Both allow control without a login.
+The Home Assistant API pairs on first use: the first Home Assistant that connects gets a secret token, and only it can control the TV from then on (**Forget Home Assistant** in the TV app pairs a different one). The optional browser dashboard has no login, so enable it only on a trusted home network.
 
 [Settings and troubleshooting](docs/settings.md) · [Release notes](https://github.com/vibribbonee/panelcomfort-webos/releases/latest)
 

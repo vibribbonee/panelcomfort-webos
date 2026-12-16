@@ -10,6 +10,9 @@ CONF_STATUS_URL = "status_url"
 CONF_MOVIE_ON_URL = "movie_on_url"
 CONF_MOVIE_OFF_URL = "movie_off_url"
 CONF_LEGACY_TOKEN = "token"
+# Given by the TV the first time Home Assistant pairs with it; sent as X-PanelComfort-Token.
+CONF_PAIR_TOKEN = "pair_token"
+TOKEN_HEADER = "X-PanelComfort-Token"
 DEFAULT_PORT = 8765
 DISCOVERY_PATH = "/cgi-bin/panelcomfort-discovery.cgi"
 CONTROL_PATH = "/cgi-bin/panelcomfort-ha.cgi"
