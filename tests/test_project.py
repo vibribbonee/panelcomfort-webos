@@ -19,7 +19,7 @@ BASE = pathlib.Path(__file__).resolve().parents[1]
 APP = BASE / "src/com.webosbrew.panelcomfort"
 SCRIPTS = APP / "scripts"
 HA = BASE / "custom_components/panelcomfort"
-VERSION = "0.3.26"
+VERSION = json.loads((APP / "appinfo.json").read_text())["version"]
 
 
 def run(cmd, *, env=None, cwd=None, input_text=None, check=True):
@@ -108,19 +108,20 @@ class ProjectStaticTests(unittest.TestCase):
         ids = re.findall(r'\bid="([^"]+)"', html)
         duplicates = sorted({x for x in ids if ids.count(x) > 1})
         self.assertEqual([], duplicates, f"duplicate HTML ids: {duplicates}")
-        idset = set(ids)
         refs = set(re.findall(r"\$\('([^']+)'\)", js))
-        # This node is created dynamically before use in testHaEndpoint.
-        self.assertEqual({"haEndpointTestDetails"}, refs - idset)
-        self.assertIn("createElement('pre')", js)
-        click_ids = re.findall(r"bindClick\('([^']+)'", js)
-        self.assertTrue(click_ids)
-        for node in click_ids:
-            self.assertIn(node, idset, f"button binding references missing id {node}")
-        tabs = set(re.findall(r'data-tab="([^"]+)"', html))
-        panels = set(re.findall(r'data-panel="([^"]+)"', html))
-        self.assertEqual(tabs, panels, "each tab must have exactly a matching panel")
-        self.assertGreaterEqual(len(tabs), 7)
+        self.assertEqual(set(), refs - set(ids), "app.js uses ids the page doesn't have")
+        self.assertNotIn("onclick=", html)
+        # Every screen comes from the section list: each entry has an id, a title and a rows builder.
+        sections = re.findall(r"\{id:'([a-z]+)',title:'([^']+)',rows:([A-Za-z]+)\}", js)
+        self.assertGreaterEqual(len(sections), 6)
+        self.assertEqual(len(sections), len({s[0] for s in sections}), "section ids must be unique")
+        for _, title, builder in sections:
+            self.assertIn("function " + builder + "()", js, f"missing rows builder for {title}")
+        # Settings are keys of config.env, written only through the allow-listed patch writer.
+        keys = set(re.findall(r"(?:toggle|choice|number|clock|numberChoice)\('([A-Z_]+)'", js))
+        defaults = (SCRIPTS / "default.env").read_text() + (SCRIPTS / "install-root.sh").read_text()
+        for key in keys:
+            self.assertIn(key, defaults, f"{key} has no default on a fresh install")
 
     def test_legacy_webkit_compatible_syntax(self):
         for file in (APP / "app.js", APP / "web-ui/panelcomfort.js"):
@@ -135,18 +136,27 @@ class ProjectStaticTests(unittest.TestCase):
                 self.assertIsNone(re.search(pattern, source), f"{file.name} uses unsupported {name}")
 
     def test_versions_are_consistent(self):
-        appinfo = json.loads((APP / "appinfo.json").read_text())
-        self.assertEqual(VERSION, appinfo["version"])
-        self.assertIn("APP_VERSION='" + VERSION + "'", (APP / "app.js").read_text())
-        self.assertIn("VERSION=" + VERSION, (BASE / "build-ipk.sh").read_text())
-        for file in (SCRIPTS / "install-root.sh", SCRIPTS / "update-root.sh", SCRIPTS / "panelcomfort-health.cgi", SCRIPTS / "panelcomfort-discovery.cgi", SCRIPTS / "ssdp-broadcast.sh"):
-            self.assertIn(VERSION, file.read_text(), f"stale version in {file.name}")
+        # appinfo.json is the only place the version is written; everything else reads it.
+        self.assertRegex(VERSION, r"^\d+\.\d+\.\d+$")
+        files = [APP / "app.js", APP / "index.html", APP / "web-ui/index.html", BASE / "build-ipk.sh"]
+        files += [SCRIPTS / n for n in ("install-root.sh", "update-root.sh", "panelcomfort-health.cgi", "panelcomfort-discovery.cgi", "ssdp-broadcast.sh")]
+        for file in files:
+            self.assertNotRegex(file.read_text(), r"(?<![\d.])\d+\.\d+\.\d+(?![\d.])", f"hard-coded version in {file.name}")
+        for file in (BASE / "build-ipk.sh", SCRIPTS / "install-root.sh", SCRIPTS / "update-root.sh"):
+            self.assertIn("appinfo.json", file.read_text(), f"{file.name} must read appinfo.json")
+        # The shared sed expression really extracts the version.
+        expr = re.search(r"sed -n '(s/\^\[\[:space:\]\]\*\"version\".*?/p)'", (SCRIPTS / "install-root.sh").read_text()).group(1)
+        out = run(["sed", "-n", expr, str(APP / "appinfo.json")]).stdout.strip()
+        self.assertEqual(VERSION, out)
 
     def test_dashboard_is_opt_in_for_fresh_install(self):
         self.assertRegex((SCRIPTS / "default.env").read_text(), r"(?m)^WEB_UI_ENABLED=0$")
         self.assertRegex((SCRIPTS / "install-root.sh").read_text(), r"(?m)^ensure_line WEB_UI_ENABLED 0$")
         self.assertRegex((SCRIPTS / "update-root.sh").read_text(), r"(?m)^ensure_line WEB_UI_ENABLED 0$")
-        self.assertIn("webEnabled=$('webUiEnabled').checked", (APP / "app.js").read_text())
+        js = (APP / "app.js").read_text()
+        # The TV app only changes it from its own toggle row.
+        self.assertIn("toggle('WEB_UI_ENABLED'", js)
+        self.assertNotRegex(js, r"WEB_UI_ENABLED=1")
 
     def test_picture_watcher_queries_fields_it_reads(self):
         source = (SCRIPTS / "picture-watch.sh").read_text()
@@ -417,6 +427,24 @@ if [ "${1:-}" = "--calculate" ]; then echo "39 off night 20"; else echo applied 
         self.assertEqual("custom", custom_payload["eye_timing"])
         self.assertRegex((self.root / "config.env").read_text(), r"(?m)^EYE_TIMING=custom$")
         self.assertEqual(0o600, (self.root / "config.env").stat().st_mode & 0o777)
+
+    def test_dashboard_connection_settings(self):
+        conf = "WEB_UI_ENABLED=1\nHA_API_ENABLED=0\nENABLED=1\nHYPERHDR_HOST=127.0.0.1\nHYPERHDR_PORT=auto\nHYPERHDR_TOKEN=old-token\nWEBHOOK_HOST=\n"
+        body = "action=connection&hyperhdr_host=leds.example&hyperhdr_port=8090&hyperhdr_token=&hyperhdr_token_clear=0&webhook_host=tv.example"
+        res = self.cgi("panelcomfort-web.cgi", "", conf, body=body)
+        payload = json.loads(re.split(r"\r?\n\r?\n", res.stdout, maxsplit=1)[1])
+        self.assertEqual(("leds.example", "8090", True, "tv.example"), (payload["hyperhdr_host"], payload["hyperhdr_port"], payload["hyperhdr_token_set"], payload["webhook_host"]))
+        saved = (self.root / "config.env").read_text()
+        self.assertIn("HYPERHDR_TOKEN=old-token", saved, "an empty token field keeps the saved token")
+        self.assertNotIn("old-token", res.stdout, "the token is never sent back")
+        self.assertTrue((self.root / "apply-queue.pending").exists())
+        cleared = self.cgi("panelcomfort-web.cgi", "", saved, body=body.replace("token_clear=0", "token_clear=1"))
+        self.assertFalse(json.loads(re.split(r"\r?\n\r?\n", cleared.stdout, maxsplit=1)[1])["hyperhdr_token_set"])
+        for bad in ("hyperhdr_host=a%2Fb", "hyperhdr_port=70000", "hyperhdr_port=", "webhook_host=a%20b"):
+            key = bad.split("=")[0]
+            attempt = re.sub(key + r"=[^&]*", bad, body)
+            res = self.cgi("panelcomfort-web.cgi", "", conf, body=attempt)
+            self.assertIn("400 Bad Request", res.stdout, bad)
 
     def test_hyperhdr_detects_and_applies_both_instances(self):
         bin_dir = pathlib.Path(self.tmp.name) / "bin"; bin_dir.mkdir()

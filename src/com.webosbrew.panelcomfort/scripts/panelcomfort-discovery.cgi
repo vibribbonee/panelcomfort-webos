@@ -21,5 +21,6 @@ case "$remote" in
   *) fail '403 Forbidden' 'private IPv4 client required' ;;
 esac
 printf '%s' "${HA_DEVICE_ID:-}" | grep -Eq '^[a-fA-F0-9]{24}$' || fail '503 Service Unavailable' 'device ID must be 24 hexadecimal characters'
+version=$(cat "$ROOT_DIR/service-version" 2>/dev/null); case "$version" in ''|*[!0-9.]*) version=unknown;; esac
 printf 'Content-Type: application/json\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n'
-printf '{"ok":true,"domain":"panelcomfort","device_id":"%s","port":%s,"version":"0.3.26"}\n' "$HA_DEVICE_ID" "${HA_API_PORT:-8765}"
+printf '{"ok":true,"domain":"panelcomfort","device_id":"%s","port":%s,"version":"%s"}\n' "$HA_DEVICE_ID" "${HA_API_PORT:-8765}" "$version"

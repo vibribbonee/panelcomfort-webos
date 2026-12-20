@@ -4,7 +4,9 @@
 set -eu
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 SRC="$BASE/src/com.webosbrew.panelcomfort"
-VERSION=0.3.26
+# The version lives only in appinfo.json.
+VERSION=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([0-9.]*\)".*/\1/p' "$SRC/appinfo.json" | head -n 1)
+[ -n "$VERSION" ] || { echo "Could not read the version from appinfo.json" >&2; exit 1; }
 OUT=${1:-"$BASE/com.webosbrew.panelcomfort_${VERSION}_all.ipk"}
 case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
 TMP=$(mktemp -d)

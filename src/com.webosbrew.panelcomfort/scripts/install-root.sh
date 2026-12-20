@@ -72,7 +72,9 @@ chmod 600 "$ROOT_DIR/config.env"
 mkdir -p "$ROOT_DIR/web-ui"
 if [ -d "$APP_DIR/web-ui" ]; then cp -R "$APP_DIR/web-ui/." "$ROOT_DIR/web-ui/"; fi
 chmod 700 "$ROOT_DIR/panelcomfort-web.cgi"
-printf '0.3.26\n' > "$ROOT_DIR/service-version"
+# The version lives only in appinfo.json.
+version=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([0-9.]*\)".*/\1/p' "$APP_DIR/appinfo.json" | head -n 1)
+printf '%s\n' "${version:-unknown}" > "$ROOT_DIR/service-version"
 cat > "$HOOK" <<'HOOKSCRIPT'
 #!/bin/sh
 exec /var/lib/webosbrew/panelcomfort/start.sh

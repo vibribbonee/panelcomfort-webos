@@ -167,6 +167,22 @@ if [ "${REQUEST_METHOD:-GET}" = POST ]; then
       if [ "$profile_protection" = 1 ] && [ -x "$ROOT_DIR/picture-watch.sh" ]; then ensure_profile_watcher; else stop_profile_watcher; fi
       chmod 600 "$CFG"; apply_now
       ;;
+    connection)
+      # Typed settings the TV remote can't enter easily: LED server address and webhook address.
+      hdr_host=$(param hyperhdr_host); hdr_port=$(param hyperhdr_port); hdr_token=$(param hyperhdr_token); token_clear=$(param hyperhdr_token_clear); hook_host=$(param webhook_host)
+      case "$hdr_host" in ''|*[!A-Za-z0-9.-]*) json_error '400 Bad Request' 'LED address must be a hostname or IPv4 address';; esac
+      [ "${#hdr_host}" -le 253 ] || json_error '400 Bad Request' 'LED address is too long'
+      case "$hdr_port" in auto) ;; ''|*[!0-9]*) json_error '400 Bad Request' 'LED port must be auto or 1-65535';; *) [ "$hdr_port" -ge 1 ] 2>/dev/null && [ "$hdr_port" -le 65535 ] 2>/dev/null || json_error '400 Bad Request' 'LED port must be auto or 1-65535';; esac
+      case "$hdr_token" in *[!A-Za-z0-9._-]*) json_error '400 Bad Request' 'LED token has unsupported characters';; esac
+      [ "${#hdr_token}" -le 256 ] || json_error '400 Bad Request' 'LED token is too long'
+      case "$hook_host" in *[!A-Za-z0-9.-]*) json_error '400 Bad Request' 'webhook address must be a hostname or IPv4 address';; esac
+      [ "${#hook_host}" -le 253 ] || json_error '400 Bad Request' 'webhook address is too long'
+      set_cfg HYPERHDR_HOST "$hdr_host" && set_cfg HYPERHDR_PORT "$hdr_port" && set_cfg WEBHOOK_HOST "$hook_host" || json_error '500 Internal Server Error' 'could not write configuration'
+      # An empty token field keeps the saved token; clearing needs the explicit switch.
+      if [ "$token_clear" = 1 ]; then set_cfg HYPERHDR_TOKEN '' || json_error '500 Internal Server Error' 'could not write configuration'
+      elif [ -n "$hdr_token" ]; then set_cfg HYPERHDR_TOKEN "$hdr_token" || json_error '500 Internal Server Error' 'could not write configuration'; fi
+      apply_now
+      ;;
     *) json_error '400 Bad Request' 'unknown action';;
   esac
 fi
@@ -206,10 +222,15 @@ eye_start_offset=${EYE_START_OFFSET:-15}; case "$eye_start_offset" in ''|*[!0-9-
 eye_end_offset=${EYE_END_OFFSET:-0}; case "$eye_end_offset" in ''|*[!0-9-]*) eye_end_offset=0;; esac
 hyperhdr_min=${HYPERHDR_MIN_BRIGHTNESS:-12}; case "$hyperhdr_min" in ''|*[!0-9]*) hyperhdr_min=12;; esac
 hyperhdr_max=${HYPERHDR_MAX_BRIGHTNESS:-60}; case "$hyperhdr_max" in ''|*[!0-9]*) hyperhdr_max=60;; esac
+version=$(cat "$ROOT_DIR/service-version" 2>/dev/null); case "$version" in ''|*[!0-9.]*) version=unknown;; esac
+hdr_host=${HYPERHDR_HOST:-127.0.0.1}; case "$hdr_host" in *[!A-Za-z0-9.-]*) hdr_host=127.0.0.1;; esac
+hdr_port=${HYPERHDR_PORT:-auto}; case "$hdr_port" in auto) ;; ''|*[!0-9]*) hdr_port=auto;; esac
+[ -n "${HYPERHDR_TOKEN:-}" ] && hdr_token_set=true || hdr_token_set=false
+hook_host=${WEBHOOK_HOST:-}; case "$hook_host" in *[!A-Za-z0-9.-]*) hook_host='';; esac
 apply_status=$(sed -n 's/^SCREEN_APPLY_STATUS=//p' "$ROOT_DIR/apply-status" 2>/dev/null | tail -n 1); case "$apply_status" in sent|rejected|error|no-luna-send) ;; *) apply_status=unknown;; esac
 if [ -f "$ROOT_DIR/apply-queue.pending" ] || [ -d "$ROOT_DIR/apply-queue.lock" ] || [ -d "$ROOT_DIR/apply.lock" ]; then apply_status=queued; fi
 apply_backlight=$(sed -n 's/^SCREEN_APPLY_BACKLIGHT=//p' "$ROOT_DIR/apply-status" 2>/dev/null | tail -n 1); case "$apply_backlight" in ''|*[!0-9]*) apply_backlight=0;; esac
 apply_updated=$(sed -n 's/^SCREEN_APPLY_UPDATED=//p' "$ROOT_DIR/apply-status" 2>/dev/null | tail -n 1); case "$apply_updated" in ''|*[!0-9]*) apply_updated=0;; esac
-printf '{"ok":true,"device_id":"%s","time":"%s","date":"%s","movie_override":%s,"movie_brightness_enabled":%s,"movie_brightness":%s,"service_enabled":%s,"backlight":%s,"eye_comfort":"%s","eye_enabled":%s,"eye_mode":"%s","eye_lux_threshold":%s,"profile_protection_enabled":%s,"hyperhdr_enabled":%s,"hyperhdr_min_brightness":%s,"hyperhdr_max_brightness":%s,"hyperhdr_dark_curve":%s,"phase":"%s","hyperhdr_brightness":%s,"brightness_offset":%s,"ambient_lux":%s,"ambient_lux_updated":%s,"ambient_lux_min":%s,"ambient_lux_max":%s,"lux_stability":%s,"ambient_brightness_offset":%s,"tv_sensor_available":%s,"tv_sensor_luminance":%s,"screen_apply_status":"%s","screen_apply_backlight":%s,"screen_apply_updated":%s,"dim_mode":"%s","dim_start":"%s","dim_duration":%s,"up_mode":"%s","undim_start":"%s","undim_duration":%s,"fade_method":"%s","fade_curve":"%s","min_brightness":%s,"max_brightness":%s,"eye_start":"%s","eye_end":"%s","eye_timing":"%s","eye_start_offset":%s,"eye_end_offset":%s,"latitude":"%s","longitude":"%s","sunset_offset":%s,"sunrise_offset":%s}\n' \
-  "${HA_DEVICE_ID:-unknown}" "$(date +%H:%M:%S)" "$(date +%Y-%m-%d)" "$movie" "$([ "${MOVIE_BRIGHTNESS_ENABLED:-0}" = 1 ] && echo true || echo false)" "${MOVIE_BRIGHTNESS:-80}" "$enabled" "$backlight" "$eye" "$eye_enabled" "$eye_mode" "$eye_lux_threshold" "$profile_protection" "$hdr_enabled" "$hyperhdr_min" "$hyperhdr_max" "$hdr_dark_curve_on" "$phase" "$hdr" "$offset" "$lux" "$lux_updated" "$ambient_lux_min" "$ambient_lux_max" "$lux_stability" "$ambient_brightness_offset" "$tv_available" "$tv_luminance" "$apply_status" "$apply_backlight" "$apply_updated" \
+printf '{"ok":true,"device_id":"%s","version":"%s","hyperhdr_host":"%s","hyperhdr_port":"%s","hyperhdr_token_set":%s,"webhook_host":"%s","time":"%s","date":"%s","movie_override":%s,"movie_brightness_enabled":%s,"movie_brightness":%s,"service_enabled":%s,"backlight":%s,"eye_comfort":"%s","eye_enabled":%s,"eye_mode":"%s","eye_lux_threshold":%s,"profile_protection_enabled":%s,"hyperhdr_enabled":%s,"hyperhdr_min_brightness":%s,"hyperhdr_max_brightness":%s,"hyperhdr_dark_curve":%s,"phase":"%s","hyperhdr_brightness":%s,"brightness_offset":%s,"ambient_lux":%s,"ambient_lux_updated":%s,"ambient_lux_min":%s,"ambient_lux_max":%s,"lux_stability":%s,"ambient_brightness_offset":%s,"tv_sensor_available":%s,"tv_sensor_luminance":%s,"screen_apply_status":"%s","screen_apply_backlight":%s,"screen_apply_updated":%s,"dim_mode":"%s","dim_start":"%s","dim_duration":%s,"up_mode":"%s","undim_start":"%s","undim_duration":%s,"fade_method":"%s","fade_curve":"%s","min_brightness":%s,"max_brightness":%s,"eye_start":"%s","eye_end":"%s","eye_timing":"%s","eye_start_offset":%s,"eye_end_offset":%s,"latitude":"%s","longitude":"%s","sunset_offset":%s,"sunrise_offset":%s}\n' \
+  "${HA_DEVICE_ID:-unknown}" "$version" "$hdr_host" "$hdr_port" "$hdr_token_set" "$hook_host" "$(date +%H:%M:%S)" "$(date +%Y-%m-%d)" "$movie" "$([ "${MOVIE_BRIGHTNESS_ENABLED:-0}" = 1 ] && echo true || echo false)" "${MOVIE_BRIGHTNESS:-80}" "$enabled" "$backlight" "$eye" "$eye_enabled" "$eye_mode" "$eye_lux_threshold" "$profile_protection" "$hdr_enabled" "$hyperhdr_min" "$hyperhdr_max" "$hdr_dark_curve_on" "$phase" "$hdr" "$offset" "$lux" "$lux_updated" "$ambient_lux_min" "$ambient_lux_max" "$lux_stability" "$ambient_brightness_offset" "$tv_available" "$tv_luminance" "$apply_status" "$apply_backlight" "$apply_updated" \
   "${DIM_MODE:-fixed}" "${DIM_START:-21:00}" "${DIM_DURATION:-60}" "${UP_MODE:-fixed}" "${UNDIM_START:-06:30}" "${UNDIM_DURATION:-45}" "${FADE_METHOD:-duration}" "${FADE_CURVE:-smooth}" "${MIN_BRIGHTNESS:-18}" "${MAX_BRIGHTNESS:-80}" "${EYE_START:-21:30}" "${EYE_END:-06:30}" "$eye_timing" "$eye_start_offset" "$eye_end_offset" "$lat_json" "$lon_json" "${SUNSET_OFFSET:--20}" "${SUNRISE_OFFSET:-0}"

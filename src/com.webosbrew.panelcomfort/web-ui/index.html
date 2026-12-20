@@ -100,19 +100,30 @@
         <label class="switch"><input id="hyperhdrDarkCurve" type="checkbox"><span></span><b>Dim LEDs more in dark rooms</b></label><p class="hint">Lux modes: LEDs dim faster than the screen in a dark room.</p>
         <p class="hint">Movie Mode uses its own brightness when set, otherwise this maximum.</p>
       </article>
+      <article class="card span2">
+        <p class="kicker">CONNECTION</p><h2>HyperHDR server</h2>
+        <div class="form-grid compact"><label>Address<input id="hyperhdrHost" type="text" maxlength="253" autocomplete="off" spellcheck="false" placeholder="127.0.0.1"></label><label>Port<input id="hyperhdrPort" type="text" maxlength="5" autocomplete="off" placeholder="auto"></label><label>Token<input id="hyperhdrToken" type="password" maxlength="256" autocomplete="off" placeholder="Not set"></label></div>
+        <label class="switch"><input id="hyperhdrTokenClear" type="checkbox"><span></span><b>Remove the saved token</b></label>
+        <p class="hint">127.0.0.1 is HyperHDR on the TV itself. Port <b>auto</b> tries the usual ports.</p>
+      </article>
     </section>
 
     <section class="grid tab-panel" role="tabpanel" data-panel="extras" hidden>
       <article class="card span2">
         <p class="kicker">EXTRAS</p><h2>Solar location</h2>
-        <p class="sub">For sunrise, sunset and the solar fade. Location lookup is in the TV app's Extras tab.</p>
+        <p class="sub">For sunrise, sunset and the solar fade. The TV app can find it: Schedule → Location.</p>
         <div class="form-grid compact"><label>Latitude<input id="latitude" type="number" min="-89" max="89" step="0.0001" placeholder="e.g. 52.70"></label><label>Longitude<input id="longitude" type="number" min="-180" max="180" step="0.0001" placeholder="e.g. 5.20"></label><label>Sunset offset (minutes)<input id="sunsetOffset" type="number" min="-180" max="180" step="1" value="-20"></label><label>Sunrise offset (minutes)<input id="sunriseOffset" type="number" min="-180" max="180" step="1" value="0"></label></div>
+      </article>
+      <article class="card span2">
+        <p class="kicker">EXTRAS</p><h2>Webhook address</h2>
+        <div class="form-grid compact"><label>Address in webhook links<input id="webhookHost" type="text" maxlength="253" autocomplete="off" spellcheck="false" placeholder="TV address"></label></div>
+        <p class="hint">Leave empty to use the TV's address. Turn webhooks on in the TV app: Connections.</p>
       </article>
     </section>
 
     <div class="save-bar"><span class="hint">Saves every tab.</span><button id="save" class="button primary">Save &amp; apply</button></div>
 
-    <footer><span>PanelComfort 0.3.26 · local network only</span><span>Shared with the TV app and Home Assistant.</span></footer>
+    <footer><span>PanelComfort <span id="version"></span> · local network only</span><span>Shared with the TV app and Home Assistant.</span></footer>
   </main>
   <script src="/panelcomfort.js"></script>
 </body>

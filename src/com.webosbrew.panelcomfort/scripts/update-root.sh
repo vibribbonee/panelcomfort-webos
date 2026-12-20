@@ -5,7 +5,9 @@ APP_DIR="/media/developer/apps/usr/palm/applications/$APP_ID"
 ROOT_DIR=/var/lib/webosbrew/panelcomfort
 HOOK_DIR=/var/lib/webosbrew/init.d
 HOOK="$HOOK_DIR/90-panelcomfort"
-VERSION=0.3.26
+# The version lives only in appinfo.json.
+VERSION=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([0-9.]*\)".*/\1/p' "$APP_DIR/appinfo.json" | head -n 1)
+[ -n "$VERSION" ] || { echo "ERROR=Could not read the app version"; exit 1; }
 FILES="daemon.sh apply-queue.sh start.sh ha-server.sh panelcomfort-httpd.js ssdp-broadcast.sh hyperhdr.sh hyperhdr-retry.sh picture-watch.sh panelcomfort.cgi panelcomfort-ha.cgi panelcomfort-discovery.cgi panelcomfort-web.cgi panelcomfort-health.cgi default.env install-root.sh remove-root.sh update-root.sh"
 mkdir -p "$ROOT_DIR" "$HOOK_DIR"
 current=$(cat "$ROOT_DIR/service-version" 2>/dev/null || true)

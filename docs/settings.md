@@ -20,7 +20,7 @@
 
 ## Diagnostics
 
-- **TV app → Home Assistant → Test endpoint** checks service status and the TV-local HTTP health URL, and displays recent listener logs. If the listener fails, `httpd.log` records the Node server startup error.
+- **TV app → Connections → Check connection** checks the service and its local health URL, and shows recent listener log lines when it fails. If the listener fails, `httpd.log` records the Node server startup error.
 - From another trusted LAN device, `http://TV-IP:8765/` opens the PanelComfort status page after the root service is installed. `http://TV-IP:8765/cgi-bin/panelcomfort-health.cgi` tests whether the server responds. `http://TV-IP:8765/cgi-bin/panelcomfort-discovery.cgi` only succeeds when the Home Assistant API is enabled. If the browser dashboard is enabled, `/` opens that dashboard instead. This port is separate from HyperHDR's web page, usually at port `8090`.
 - The webhook token path is shown by the app; verify the actual action URL (`?movie=on`, `?movie=off`, `?movie=toggle`, `?action=status`, or `?ambient_lux=NUMBER`). Opening `/` is not a control action.
 - Inspect `/var/lib/webosbrew/panelcomfort/service.log`, `httpd.log`, and `ssdp.log` from the root shell when an action fails. Do not post webhook tokens or private details in logs.
