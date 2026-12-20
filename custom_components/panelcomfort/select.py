@@ -25,8 +25,8 @@ SELECTS = (
         "Late power curve": "gamma-late", "Early power curve": "gamma-early",
     }, "mdi:chart-bell-curve", False),
     ("dim_mode", "Evening Trigger", {"Fixed time": "fixed", "Sunset": "sunset"}, "mdi:weather-sunset-down", True),
-    ("up_mode", "Morning Trigger", {"Fixed time": "fixed", "Sunrise": "sunrise"}, "mdi:weather-sunrise", True),
-    ("eye_timing", "Eye Comfort Timing", {"Follow schedule": "linked", "Custom times": "custom"}, "mdi:eye-clock", True),
+    ("up_mode", "Morning Trigger", {"Fixed time": "fixed", "Sunrise": "sunrise"}, "mdi:weather-sunset-up", True),
+    ("eye_timing", "Eye Comfort Timing", {"Follow schedule": "linked", "Custom times": "custom"}, "mdi:eye-settings", True),
     ("eye_comfort_mode", "Eye Comfort Mode", {
         "Dynamic": "dynamic", "Time": "time", "On": "on", "Off": "off",
     }, "mdi:eye-check-outline", True),

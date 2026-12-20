@@ -27,7 +27,7 @@ NUMBERS = (
     ("dim_duration", "Evening Fade Duration", 0, 720, UnitOfTime.MINUTES, "mdi:timer-sand", S, 1, True),
     ("undim_duration", "Morning Fade Duration", 0, 720, UnitOfTime.MINUTES, "mdi:timer-sand-complete", S, 1, True),
     ("sunset_offset", "Sunset Offset", -180, 180, UnitOfTime.MINUTES, "mdi:weather-sunset-down", S, 1, False),
-    ("sunrise_offset", "Sunrise Offset", -180, 180, UnitOfTime.MINUTES, "mdi:weather-sunrise", S, 1, False),
+    ("sunrise_offset", "Sunrise Offset", -180, 180, UnitOfTime.MINUTES, "mdi:weather-sunset-up", S, 1, False),
     ("eye_start_offset", "Eye Comfort Start Offset", -720, 720, UnitOfTime.MINUTES, "mdi:eye-plus-outline", S, 1, False),
     ("eye_end_offset", "Eye Comfort End Offset", -720, 720, UnitOfTime.MINUTES, "mdi:eye-minus-outline", S, 1, False),
     ("sunset_lat", "Solar Latitude", -89, 89, DEGREE, "mdi:latitude", S, 0.0001, False),

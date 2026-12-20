@@ -14,7 +14,7 @@ SENSORS = (
     ("hyperhdr_brightness", "HyperHDR Target", PERCENTAGE, "mdi:led-strip", None, False),
     ("phase", "Schedule Phase", None, "mdi:theme-light-dark", None, False),
     ("ambient_lux", "Ambient Illuminance", LIGHT_LUX, "mdi:brightness-5", SensorDeviceClass.ILLUMINANCE, False),
-    ("screen_apply_status", "Screen Apply Result", None, "mdi:television-check", None, True),
+    ("screen_apply_status", "Screen Apply Result", None, "mdi:check-circle-outline", None, True),
 )
 
 

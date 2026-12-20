@@ -13,7 +13,7 @@ from .entity import PanelComfortEntity
 
 TIMES = (
     ("dim_start", "Evening Start", "mdi:weather-sunset-down"),
-    ("undim_start", "Morning Start", "mdi:weather-sunrise"),
+    ("undim_start", "Morning Start", "mdi:weather-sunset-up"),
     ("eye_start", "Eye Comfort Start", "mdi:eye-plus-outline"),
     ("eye_end", "Eye Comfort End", "mdi:eye-minus-outline"),
 )
