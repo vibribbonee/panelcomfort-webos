@@ -32,6 +32,8 @@ Tested on LG UP78 (43UP78006LB), webOS 6.3.2-425.
 
 The Home Assistant API pairs on first use: the first Home Assistant that connects gets a secret token, and only it can control the TV from then on (**Forget Home Assistant** in the TV app pairs a different one). The optional browser dashboard has no login, so enable it only on a trusted home network. Open it by the TV's IP address or a local name (such as `lgtv.local`); the TV refuses other names, so web pages can't reach it through tricks with their own domain.
 
+Never forward the TV's ports to the internet. Webhook links are secrets: anyone on your network with one can control the TV. **Extras → Solar location → Detect by internet** guesses your location from your internet address (ipapi.co), so it can be off with a VPN; you can type coordinates instead. HDR-only picture changes are caught where the firmware reports them; the regular schedule corrects the rest.
+
 [Settings and troubleshooting](docs/settings.md) · [Release notes](https://github.com/vibribbonee/panelcomfort-webos/releases/latest)
 
 ## Contributing

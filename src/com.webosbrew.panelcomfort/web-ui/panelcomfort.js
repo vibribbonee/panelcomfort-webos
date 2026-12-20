@@ -21,7 +21,7 @@
     $('lux').textContent=d.ambient_lux+' lx';const age=d.ambient_lux_updated?Math.max(0,Math.round(Date.now()/1000-d.ambient_lux_updated)):-1;$('luxAge').textContent=age<0?'No sensor sample':age<60?'Updated '+age+' sec ago':'Updated '+Math.round(age/60)+' min ago'+(age>120?' · stale for Ambient mode':'');
     $('sensorStatus').textContent=d.tv_sensor_available?'TV sensor available · luminance '+d.tv_sensor_luminance+' (model-specific units).':'TV built-in sensor: '+(d.tv_sensor_luminance?'reading '+d.tv_sensor_luminance:'not confirmed on this TV')+'.';
   }
-  function updateEyeTimingUI(){const linked=$('eyeTiming').value==='linked';$('eyeStart').disabled=linked;$('eyeEnd').disabled=linked;$('eyeStartOffset').disabled=!linked;$('eyeEndOffset').disabled=!linked;$('eyeTimingHint').textContent=linked?'Linked timing follows the evening and morning triggers plus the offsets above. Custom clock times are ignored while linked.':'Custom timing uses the explicit clock times below.';}
+  function updateEyeTimingUI(){const linked=$('eyeTiming').value==='linked';$('eyeStart').disabled=linked;$('eyeEnd').disabled=linked;$('eyeStartOffset').disabled=!linked;$('eyeEndOffset').disabled=!linked;$('eyeTimingHint').textContent=linked?'Follows the evening and morning triggers plus the offsets above.':'Custom timing uses the explicit clock times below.';}
   function busyOn(v){busy=v;document.querySelectorAll('button').forEach(b=>b.disabled=v);}
   async function doAction(action,data,success){try{busyOn(true);const res=await api(action,data);notify(success||'PanelComfort updated.','good');if(res)render(res);}catch(e){notify(e.message,'error');}finally{busyOn(false);}}
   async function save(){

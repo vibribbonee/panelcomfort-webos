@@ -46,12 +46,12 @@
         </div>
         <label class="switch"><input id="movieBrightnessEnabled" type="checkbox"><span></span><b>Use a custom Movie Mode brightness</b></label>
         <label class="movie-brightness-field">Movie Mode TV brightness (%)<input id="movieBrightness" type="number" min="0" max="100" step="1" value="80"></label>
-        <p class="hint">When custom Movie Mode brightness is off, Movie Mode uses each output's day maximum. When enabled, this sets the TV target and maps the same position between the TV's night/day limits onto HyperHDR's own night/day limits.</p>
+        <p class="hint">Off: Movie Mode uses the daytime brightness.</p>
         <label class="switch"><input id="profileProtection" type="checkbox"><span></span><b>Reapply after picture profile changes</b></label>
-        <p class="hint">Durations use hours:minutes. For example, <code>1:05</code> means 1 hour and 5 minutes. Coordinates are used for sunset/sunrise triggers and solar-elevation mode. The schedule does not restart its fade if the TV wakes partway through.</p>
+        <p class="hint">Durations are H:MM, e.g. <code>1:05</code>.</p>
         <div class="section-heading subheading"><div><p class="kicker">EYE COMFORT</p><h3>Separate evening setting</h3></div><label class="switch"><input id="eyeEnabled" type="checkbox"><span></span><b>Enabled</b></label></div>
         <div class="form-grid compact"><label>Eye Comfort control<select id="eyeMode"><option value="dynamic">Dynamic</option><option value="time">Time</option><option value="on">On</option><option value="off">Off</option></select></label><label>Eye Comfort lux threshold (lx)<input id="eyeLuxThreshold" type="number" min="0" max="200000" step="1" value="50"></label><label>Eye Comfort timing<select id="eyeTiming"><option value="linked">Follow schedule triggers (linked)</option><option value="custom">Use explicit clock times</option></select></label><label>Eye Comfort starts<input id="eyeStart" type="time" value="21:30"></label><label>Eye Comfort ends<input id="eyeEnd" type="time" value="06:30"></label><label>Start offset from evening trigger (minutes)<input id="eyeStartOffset" type="number" min="-720" max="720" step="1" value="15"></label><label>End offset from morning trigger (minutes)<input id="eyeEndOffset" type="number" min="-720" max="720" step="1" value="0"></label></div>
-        <p class="hint" id="eyeTimingHint">Dynamic follows fresh lux, then falls back to this schedule when readings are stale. Time follows this schedule only and ignores lux. Movie Mode pauses both; On and Off are explicit overrides.</p>
+        <p class="hint" id="eyeTimingHint">Dynamic follows room light, falling back to this schedule. Time ignores lux.</p>
         <div class="footer-actions"><span class="hint">Changes stay on the TV and apply after any current update finishes.</span><button id="save" class="button primary">Save settings &amp; apply</button></div>
       </article>
 
@@ -69,33 +69,33 @@
         <p class="sub">For a smart light sensor that can reach the TV, no Home Assistant integration needed.</p>
         <label>Illuminance (lux)<input id="luxInput" type="number" min="0" max="200000" step="1" placeholder="e.g. 85"></label>
         <button id="sendLux" class="button secondary full">Send sensor reading</button>
-        <p class="hint">Alternatively, enable Webhooks in the TV app and use its secret URL ending in <code>?ambient_lux=0</code>, replacing 0 with the measured value.</p>
-        <p id="sensorStatus" class="statusline">Sensor state is model- and integration-dependent.</p>
+        <p class="hint">Or use the TV app's webhook URL ending in <code>?ambient_lux=0</code>, with your reading in place of 0.</p>
+        <p id="sensorStatus" class="statusline"></p>
       </article>
 
       <article class="card">
         <p class="kicker">AMBIENT RESPONSE</p><h2>Lux mapping</h2>
-        <p class="sub">Map room illuminance to the same TV and HyperHDR brightness range. A Home Assistant lux sensor is optional.</p>
-        <div class="form-grid compact"><label>Minimum room illuminance (lx)<input id="ambientLuxMin" type="number" min="0" max="199999" step="1" value="5"></label><label>Maximum room illuminance (lx)<input id="ambientLuxMax" type="number" min="1" max="200000" step="1" value="500"></label><label>Ambient brightness offset (percentage points)<input id="ambientOffset" type="number" min="-30" max="30" step="1" value="0"></label><label>Lux Stability (lx)<input id="luxStability" type="number" min="0" max="1000" step="1" value="10"><small>Ignore sensor changes up to this amount. Dynamic Eye Comfort stays on until lux rises above its threshold plus this value. Set 0 to disable.</small></label></div>
-        <p class="hint">At or below the minimum lux, night targets apply; at or above the maximum, daytime targets apply. While fresh lux data is available, evening and morning triggers are ignored. Those triggers are fallback only when sensor data is missing or stale.</p>
+        <p class="sub">Room light sets TV and HyperHDR brightness.</p>
+        <div class="form-grid compact"><label>Minimum room illuminance (lx)<input id="ambientLuxMin" type="number" min="0" max="199999" step="1" value="5"></label><label>Maximum room illuminance (lx)<input id="ambientLuxMax" type="number" min="1" max="200000" step="1" value="500"></label><label>Ambient brightness offset (percentage points)<input id="ambientOffset" type="number" min="-30" max="30" step="1" value="0"></label><label>Lux Stability (lx)<input id="luxStability" type="number" min="0" max="1000" step="1" value="10"><small>Ignore lux changes smaller than this. 0: off.</small></label></div>
+        <p class="hint">At the minimum lux or below: night. At the maximum or above: day.</p>
       </article>
 
       <article class="card span2">
         <div class="section-heading"><div><p class="kicker">AMBIENT LEDS</p><h2>Hyperion / HyperHDR brightness</h2></div><label class="switch"><input id="hyperhdrEnabled" type="checkbox"><span></span><b>Control LEDs</b></label></div>
         <div class="form-grid compact"><label>HyperHDR night minimum (%)<input id="hyperhdrMin" type="number" min="0" max="100" step="1" value="12"></label><label>HyperHDR day maximum (%)<input id="hyperhdrMax" type="number" min="1" max="100" step="1" value="60"></label></div>
-        <label class="switch"><input id="hyperhdrDarkCurve" type="checkbox"><span></span><b>Dim LEDs more in dark rooms</b></label><p class="hint">Lux modes only. The LEDs drop faster than the screen as the room gets darker and still reach the day maximum in full light.</p>
-        <p class="hint">Movie Mode uses the shared Movie Mode brightness when enabled; otherwise it uses this daytime maximum. Connection and instance selection stay in the TV app.</p>
+        <label class="switch"><input id="hyperhdrDarkCurve" type="checkbox"><span></span><b>Dim LEDs more in dark rooms</b></label><p class="hint">Lux modes: LEDs dim faster than the screen in a dark room.</p>
+        <p class="hint">Movie Mode uses its own brightness when set, otherwise this maximum.</p>
       </article>
     </section>
 
     <details class="card extras-card" id="extrasLocation">
       <summary><span><span class="kicker">EXTRAS</span><strong>Solar location</strong></span><span class="hint">Latitude &amp; longitude · optional unless solar mode is selected</span></summary>
-      <p class="hint">Coordinates are used for sunrise/sunset triggers and solar-elevation mode. Internet geolocation is approximate; you can enter coordinates from a trusted map manually.</p>
+      <p class="hint">For sunrise, sunset and the solar fade.</p>
       <div class="form-grid compact"><label>Latitude<input id="latitude" type="number" min="-89" max="89" step="0.0001" placeholder="e.g. 52.70"></label><label>Longitude<input id="longitude" type="number" min="-180" max="180" step="0.0001" placeholder="e.g. 5.20"></label><label>Sunset offset (minutes)<input id="sunsetOffset" type="number" min="-180" max="180" step="1" value="-20"></label><label>Sunrise offset (minutes)<input id="sunriseOffset" type="number" min="-180" max="180" step="1" value="0"></label></div>
-      <p class="hint">The browser dashboard does not perform IP geolocation. Use the TV app's Extras tab if you want it to try an approximate lookup.</p>
+      <p class="hint">Location lookup is in the TV app's Extras tab.</p>
     </details>
 
-    <footer><span>PanelComfort 0.3.25 · local network only</span><span>Brightness, lux mapping, Eye Comfort, Movie Mode and HyperHDR schedule settings are shared with the TV app and Home Assistant. Connection setup and service diagnostics remain in the TV app.</span></footer>
+    <footer><span>PanelComfort 0.3.26 · local network only</span><span>Shared with the TV app and Home Assistant.</span></footer>
   </main>
   <script src="/panelcomfort.js"></script>
 </body>
