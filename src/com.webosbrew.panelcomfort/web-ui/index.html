@@ -23,13 +23,21 @@
 
     <section class="stats" aria-label="Current status">
       <article class="stat"><span>TV local time</span><strong id="time">--:--</strong><small id="date">Waiting for status</small></article>
-      <article class="stat"><span>Screen backlight target</span><strong id="backlight">--%</strong><small>Calculated setting, not an optical measurement</small></article>
+      <article class="stat"><span>Screen backlight target</span><strong id="backlight">--%</strong><small>Set value, not measured</small></article>
       <article class="stat"><span>Schedule phase</span><strong id="phase">—</strong><small id="eyeState">Eye Comfort: —</small></article>
       <article class="stat"><span>Ambient reading</span><strong id="lux">— lx</strong><small id="luxAge">No recent sensor data</small></article>
       <article class="stat"><span>Last screen command</span><strong id="screenApply">Unknown</strong><small id="screenApplyDetail">No TV response recorded</small></article>
     </section>
 
-    <section class="grid">
+    <nav class="tabs" role="tablist" aria-label="Settings">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="schedule">Schedule</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="eye">Eye Comfort</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="room">Room light</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="leds">Ambient LEDs</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="extras">Extras</button>
+    </nav>
+
+    <section class="grid tab-panel active" role="tabpanel" data-panel="schedule">
       <article class="card span2">
         <div class="section-heading"><div><p class="kicker">SCHEDULE</p><h2>Brightness &amp; fade</h2></div><label class="switch"><input id="enabled" type="checkbox"><span></span><b>Scheduler</b></label></div>
         <div class="form-grid">
@@ -49,12 +57,7 @@
         <p class="hint">Off: Movie Mode uses the daytime brightness.</p>
         <label class="switch"><input id="profileProtection" type="checkbox"><span></span><b>Reapply after picture profile changes</b></label>
         <p class="hint">Durations are H:MM, e.g. <code>1:05</code>.</p>
-        <div class="section-heading subheading"><div><p class="kicker">EYE COMFORT</p><h3>Separate evening setting</h3></div><label class="switch"><input id="eyeEnabled" type="checkbox"><span></span><b>Enabled</b></label></div>
-        <div class="form-grid compact"><label>Eye Comfort control<select id="eyeMode"><option value="dynamic">Dynamic</option><option value="time">Time</option><option value="on">On</option><option value="off">Off</option></select></label><label>Eye Comfort lux threshold (lx)<input id="eyeLuxThreshold" type="number" min="0" max="200000" step="1" value="50"></label><label>Eye Comfort timing<select id="eyeTiming"><option value="linked">Follow schedule triggers (linked)</option><option value="custom">Use explicit clock times</option></select></label><label>Eye Comfort starts<input id="eyeStart" type="time" value="21:30"></label><label>Eye Comfort ends<input id="eyeEnd" type="time" value="06:30"></label><label>Start offset from evening trigger (minutes)<input id="eyeStartOffset" type="number" min="-720" max="720" step="1" value="15"></label><label>End offset from morning trigger (minutes)<input id="eyeEndOffset" type="number" min="-720" max="720" step="1" value="0"></label></div>
-        <p class="hint" id="eyeTimingHint">Dynamic follows room light, falling back to this schedule. Time ignores lux.</p>
-        <div class="footer-actions"><span class="hint">Changes stay on the TV and apply after any current update finishes.</span><button id="save" class="button primary">Save settings &amp; apply</button></div>
       </article>
-
       <article class="card">
         <p class="kicker">PERSONAL TUNING</p><h2>Brightness offset</h2>
         <p class="sub">Small adjustment after the schedule calculation.</p>
@@ -63,7 +66,23 @@
         <div class="range-scale"><span>−30</span><span>0</span><span>+30</span></div>
         <button id="saveOffset" class="button secondary full">Apply offset</button>
       </article>
+    </section>
 
+    <section class="grid tab-panel" role="tabpanel" data-panel="eye" hidden>
+      <article class="card span2">
+        <div class="section-heading"><div><p class="kicker">EYE COMFORT</p><h2>Separate evening setting</h2></div><label class="switch"><input id="eyeEnabled" type="checkbox"><span></span><b>Enabled</b></label></div>
+        <div class="form-grid compact"><label>Eye Comfort control<select id="eyeMode"><option value="dynamic">Dynamic</option><option value="time">Time</option><option value="on">On</option><option value="off">Off</option></select></label><label>Eye Comfort lux threshold (lx)<input id="eyeLuxThreshold" type="number" min="0" max="200000" step="1" value="50"></label><label>Eye Comfort timing<select id="eyeTiming"><option value="linked">Follow schedule triggers (linked)</option><option value="custom">Use explicit clock times</option></select></label><label>Eye Comfort starts<input id="eyeStart" type="time" value="21:30"></label><label>Eye Comfort ends<input id="eyeEnd" type="time" value="06:30"></label><label>Start offset from evening trigger (minutes)<input id="eyeStartOffset" type="number" min="-720" max="720" step="1" value="15"></label><label>End offset from morning trigger (minutes)<input id="eyeEndOffset" type="number" min="-720" max="720" step="1" value="0"></label></div>
+        <p class="hint" id="eyeTimingHint">Dynamic follows room light, falling back to this schedule. Time ignores lux.</p>
+      </article>
+    </section>
+
+    <section class="grid tab-panel" role="tabpanel" data-panel="room" hidden>
+      <article class="card">
+        <p class="kicker">AMBIENT RESPONSE</p><h2>Lux mapping</h2>
+        <p class="sub">Room light sets TV and HyperHDR brightness.</p>
+        <div class="form-grid compact"><label>Minimum room illuminance (lx)<input id="ambientLuxMin" type="number" min="0" max="199999" step="1" value="5"></label><label>Maximum room illuminance (lx)<input id="ambientLuxMax" type="number" min="1" max="200000" step="1" value="500"></label><label>Ambient brightness offset (percentage points)<input id="ambientOffset" type="number" min="-30" max="30" step="1" value="0"></label><label>Lux Stability (lx)<input id="luxStability" type="number" min="0" max="1000" step="1" value="10"><small>Ignore lux changes smaller than this. 0: off.</small></label></div>
+        <p class="hint">At the minimum lux or below: night. At the maximum or above: day.</p>
+      </article>
       <article class="card">
         <p class="kicker">EXTERNAL SENSOR</p><h2>Send a lux reading</h2>
         <p class="sub">For a smart light sensor that can reach the TV, no Home Assistant integration needed.</p>
@@ -72,14 +91,9 @@
         <p class="hint">Or use the TV app's webhook URL ending in <code>?ambient_lux=0</code>, with your reading in place of 0.</p>
         <p id="sensorStatus" class="statusline"></p>
       </article>
+    </section>
 
-      <article class="card">
-        <p class="kicker">AMBIENT RESPONSE</p><h2>Lux mapping</h2>
-        <p class="sub">Room light sets TV and HyperHDR brightness.</p>
-        <div class="form-grid compact"><label>Minimum room illuminance (lx)<input id="ambientLuxMin" type="number" min="0" max="199999" step="1" value="5"></label><label>Maximum room illuminance (lx)<input id="ambientLuxMax" type="number" min="1" max="200000" step="1" value="500"></label><label>Ambient brightness offset (percentage points)<input id="ambientOffset" type="number" min="-30" max="30" step="1" value="0"></label><label>Lux Stability (lx)<input id="luxStability" type="number" min="0" max="1000" step="1" value="10"><small>Ignore lux changes smaller than this. 0: off.</small></label></div>
-        <p class="hint">At the minimum lux or below: night. At the maximum or above: day.</p>
-      </article>
-
+    <section class="grid tab-panel" role="tabpanel" data-panel="leds" hidden>
       <article class="card span2">
         <div class="section-heading"><div><p class="kicker">AMBIENT LEDS</p><h2>Hyperion / HyperHDR brightness</h2></div><label class="switch"><input id="hyperhdrEnabled" type="checkbox"><span></span><b>Control LEDs</b></label></div>
         <div class="form-grid compact"><label>HyperHDR night minimum (%)<input id="hyperhdrMin" type="number" min="0" max="100" step="1" value="12"></label><label>HyperHDR day maximum (%)<input id="hyperhdrMax" type="number" min="1" max="100" step="1" value="60"></label></div>
@@ -88,12 +102,15 @@
       </article>
     </section>
 
-    <details class="card extras-card" id="extrasLocation">
-      <summary><span><span class="kicker">EXTRAS</span><strong>Solar location</strong></span><span class="hint">Latitude &amp; longitude · optional unless solar mode is selected</span></summary>
-      <p class="hint">For sunrise, sunset and the solar fade.</p>
-      <div class="form-grid compact"><label>Latitude<input id="latitude" type="number" min="-89" max="89" step="0.0001" placeholder="e.g. 52.70"></label><label>Longitude<input id="longitude" type="number" min="-180" max="180" step="0.0001" placeholder="e.g. 5.20"></label><label>Sunset offset (minutes)<input id="sunsetOffset" type="number" min="-180" max="180" step="1" value="-20"></label><label>Sunrise offset (minutes)<input id="sunriseOffset" type="number" min="-180" max="180" step="1" value="0"></label></div>
-      <p class="hint">Location lookup is in the TV app's Extras tab.</p>
-    </details>
+    <section class="grid tab-panel" role="tabpanel" data-panel="extras" hidden>
+      <article class="card span2">
+        <p class="kicker">EXTRAS</p><h2>Solar location</h2>
+        <p class="sub">For sunrise, sunset and the solar fade. Location lookup is in the TV app's Extras tab.</p>
+        <div class="form-grid compact"><label>Latitude<input id="latitude" type="number" min="-89" max="89" step="0.0001" placeholder="e.g. 52.70"></label><label>Longitude<input id="longitude" type="number" min="-180" max="180" step="0.0001" placeholder="e.g. 5.20"></label><label>Sunset offset (minutes)<input id="sunsetOffset" type="number" min="-180" max="180" step="1" value="-20"></label><label>Sunrise offset (minutes)<input id="sunriseOffset" type="number" min="-180" max="180" step="1" value="0"></label></div>
+      </article>
+    </section>
+
+    <div class="save-bar"><span class="hint">Saves every tab.</span><button id="save" class="button primary">Save &amp; apply</button></div>
 
     <footer><span>PanelComfort 0.3.26 · local network only</span><span>Shared with the TV app and Home Assistant.</span></footer>
   </main>
