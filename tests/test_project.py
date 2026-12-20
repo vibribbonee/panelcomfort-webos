@@ -19,7 +19,7 @@ BASE = pathlib.Path(__file__).resolve().parents[1]
 APP = BASE / "src/com.webosbrew.panelcomfort"
 SCRIPTS = APP / "scripts"
 HA = BASE / "custom_components/panelcomfort"
-VERSION = "0.3.24"
+VERSION = "0.3.25"
 
 
 def run(cmd, *, env=None, cwd=None, input_text=None, check=True):
@@ -53,6 +53,40 @@ class ProjectStaticTests(unittest.TestCase):
         for file in (APP / "app.js", APP / "web-ui/panelcomfort.js"):
             with self.subTest(file=file.name):
                 run(["node", "--check", str(file)])
+
+    def test_http_listener_refuses_foreign_host_names(self):
+        """DNS rebinding: a page that points its own name at the TV must not reach it."""
+        import http.client
+        import socket
+        import time
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        with tempfile.TemporaryDirectory() as webroot:
+            pathlib.Path(webroot, "index.html").write_text("ok")
+            server = subprocess.Popen(
+                ["node", str(SCRIPTS / "panelcomfort-httpd.js"), str(port), webroot],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            try:
+                def status(host):
+                    for _ in range(50):
+                        try:
+                            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                            conn.request("GET", "/index.html", headers={"Host": host})
+                            return conn.getresponse().status
+                        except ConnectionRefusedError:
+                            time.sleep(0.1)
+                    raise AssertionError("listener did not start")
+                for host in ("10.0.2.186:8765", "127.0.0.1", "lgtv", "lgtv.local:8765", "tv.home.arpa", "[::1]:8765"):
+                    with self.subTest(host=host):
+                        self.assertEqual(200, status(host))
+                for host in ("attacker.example:8765", "rebind.attacker.com", "10.0.2.186.nip.io"):
+                    with self.subTest(host=host):
+                        self.assertEqual(403, status(host))
+            finally:
+                server.terminate()
+                server.wait(timeout=5)
 
     def test_posix_shell_scripts_parse(self):
         files = list(SCRIPTS.glob("*.sh")) + list(SCRIPTS.glob("*.cgi")) + [BASE / "build-ipk.sh"]

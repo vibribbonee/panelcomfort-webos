@@ -258,11 +258,28 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+// A web page can point its own name at the TV (DNS rebinding) and then reach it from a browser on the home
+// network, with an Origin that matches its Host. Only addresses and local names reach the TV for real.
+function isLocalHost(hostHeader) {
+  var host = String(hostHeader || '').toLowerCase();
+  if (!host) return true; // HTTP/1.0 clients without a Host header
+  if (host.charAt(0) === '[') return /^\[[0-9a-f:.]+\](:\d+)?$/.test(host);
+  host = host.replace(/:\d+$/, '').replace(/\.$/, '');
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true;
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(host)) return false;
+  if (host.indexOf('.') === -1) return true; // a bare device name, such as "localhost" or "lgtv"
+  return /\.(local|lan|home|internal|localdomain|home\.arpa)$/.test(host);
+}
+
 var server = http.createServer(function (req, res) {
   var requestUrl = url.parse(req.url || '/');
   var pathname = requestUrl.pathname || '/';
   var remote = remoteAddress(req);
   if (!isPrivateIpv4(remote)) { send(res, 403, 'Private IPv4 client required\n'); return; }
+  if (!isLocalHost(req.headers.host)) {
+    send(res, 403, 'Open PanelComfort by the TV\'s address or local name\n');
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'POST') {
     send(res, 405, 'Method not allowed\n');
     return;
