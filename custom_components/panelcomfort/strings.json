@@ -27,7 +27,7 @@
       }
     },
     "error": {
-      "cannot_find_device": "No TV was found during the network scan. Enter the TV IP and port below to pair manually, or verify that Home Assistant is enabled on the TV.",
+      "cannot_find_device": "No TV found. Enter its address, or check that Home Assistant is on in PanelComfort on the TV.",
       "cannot_connect": "Could not reach the PanelComfort endpoint at that address and port.",
       "invalid_host": "Enter a the TV’s private local IPv4 address.",
       "invalid_port": "Enter a port number from 1 to 65535.",
