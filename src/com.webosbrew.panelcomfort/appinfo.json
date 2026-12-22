@@ -1,6 +1,6 @@
 {
   "id": "com.webosbrew.panelcomfort",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "vendor": "PanelComfort",
   "type": "web",
   "main": "index.html",

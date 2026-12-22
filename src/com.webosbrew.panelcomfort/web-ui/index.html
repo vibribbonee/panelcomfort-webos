@@ -59,12 +59,11 @@
         <p class="hint">Durations are H:MM, e.g. <code>1:05</code>.</p>
       </article>
       <article class="card">
-        <p class="kicker">PERSONAL TUNING</p><h2>Brightness offset</h2>
-        <p class="sub">Small adjustment after the schedule calculation.</p>
-        <div class="range-heading"><label for="offset">Offset</label><output id="offsetOut">0 pp</output></div>
+        <h2>Brightness offset</h2>
+        <p class="sub">Brighter or darker than the schedule. Applies when you let go.</p>
+        <div class="range-heading"><label for="offset">Offset</label><output id="offsetOut">0%</output></div>
         <input id="offset" type="range" min="-30" max="30" step="1" value="0">
         <div class="range-scale"><span>−30</span><span>0</span><span>+30</span></div>
-        <button id="saveOffset" class="button secondary full">Apply offset</button>
       </article>
     </section>
 
@@ -123,7 +122,7 @@
 
     <div class="save-bar"><span class="hint">Saves every tab.</span><button id="save" class="button primary">Save &amp; apply</button></div>
 
-    <footer><span>PanelComfort <span id="version"></span> · local network only</span><span>Shared with the TV app and Home Assistant.</span></footer>
+    <footer><span>PanelComfort <span id="version"></span></span></footer>
   </main>
   <script src="/panelcomfort.js"></script>
 </body>

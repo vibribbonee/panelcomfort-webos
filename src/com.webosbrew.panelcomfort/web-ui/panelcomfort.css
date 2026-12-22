@@ -13,3 +13,5 @@
 .switch{position:relative}.switch input,.card>label.switch input{width:1px;height:1px;min-height:0;margin:0;padding:0;border:0}
 .card>label.switch{display:flex;margin:14px 0 4px}
 .section-heading .kicker{display:none}
+.offline .stats{opacity:.4}
+[hidden]{display:none!important}
