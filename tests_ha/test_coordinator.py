@@ -110,6 +110,17 @@ async def test_changes_send_the_setting_and_publish_the_confirmed_state(hass, ai
     assert hass.states.get("number.panelcomfort_tv_brightness_offset").state == "5"
 
 
+async def test_a_tv_that_went_off_is_said_plainly(hass, aioclient_mock):
+    aioclient_mock.get(BASE, json=STATUS)
+    await _setup(hass, _entry())
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(BASE, exc=aiohttp.ClientConnectionError())
+    with patch("custom_components.panelcomfort.coordinator.async_find_device", return_value=None), \
+            pytest.raises(HomeAssistantError, match="the TV didn't answer. Is it on"):
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": "switch.panelcomfort_tv_movie_mode"}, blocking=True)
+
+
 async def test_unconfirmed_choice_is_reported(hass, aioclient_mock):
     aioclient_mock.get(BASE, json=STATUS)
     await _setup(hass, _entry())

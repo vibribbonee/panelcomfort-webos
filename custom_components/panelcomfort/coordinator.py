@@ -300,7 +300,11 @@ class PanelComfortCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await self._async_request_with_rediscovery(query, force=True)
                 payload = await self.async_request("action=status")
             except _REQUEST_ERRORS as err:
-                raise HomeAssistantError(f"PanelComfort TV did not accept the change: {err}") from err
+                raise HomeAssistantError(
+                    "the TV didn't answer. Is it on?"
+                    if isinstance(err, (aiohttp.ClientConnectionError, TimeoutError))
+                    else f"the TV did not accept it ({err})"
+                ) from err
         # Publish the confirmed state to every entity right away.
         self.async_set_updated_data(payload)
         return payload
