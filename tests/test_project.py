@@ -194,33 +194,19 @@ console.log(JSON.stringify({
         output = run(["sh", "-c", func]).stdout.strip()
         self.assertRegex(output, r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$")
 
-    def test_duration_helpers_and_preview_curves(self):
+    def test_preview_curves(self):
         source = (APP / "app.js").read_text()
         helpers = []
         for name, pattern in [
-            ("parseDuration", r"function parseDuration\(raw,allowNegative=false\)\{.*?\n  \}"),
-            ("formatDuration", r"function formatDuration\(minutes,allowNegative=false\)\{.*?\n  \}"),
             ("curveProgress", r"function curveProgress\(t,curve\)\{[^\n]*\}"),
         ]:
             match = re.search(pattern, source, re.S)
             self.assertIsNotNone(match, f"could not extract {name}")
             helpers.append(match.group(0).rstrip())
         program = "\n".join(helpers) + "\n" + '''console.log(JSON.stringify({
- good:parseDuration('1:05'), zero:parseDuration('0:00'), max:parseDuration('12:00'),
- tooLong:parseDuration('12:01'), badMinutes:parseDuration('1:60'),
- negativeAllowed:parseDuration('-1:05',true), negativeDenied:parseDuration('-1:05'),
- formatted:formatDuration(-65,true),
  curves:['linear','easein','easeout','smooth','smootherstep','twilight','rolloff-soft','rolloff','rolloff-strong','exponential','gamma-late','gamma-early'].map(c=>[c,[0,.25,.5,.75,1].map(x=>curveProgress(x,c))])
 }));'''
         payload = json.loads(run(["node", "-e", program]).stdout)
-        self.assertEqual(65, payload["good"])
-        self.assertEqual(0, payload["zero"])
-        self.assertEqual(720, payload["max"])
-        self.assertIsNone(payload["tooLong"])
-        self.assertIsNone(payload["badMinutes"])
-        self.assertEqual(-65, payload["negativeAllowed"])
-        self.assertIsNone(payload["negativeDenied"])
-        self.assertEqual("-1:05", payload["formatted"])
         for name, values in payload["curves"]:
             with self.subTest(curve=name):
                 self.assertEqual(0, values[0])

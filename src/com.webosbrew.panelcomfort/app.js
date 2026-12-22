@@ -40,19 +40,6 @@
   function keyValues(out){const v={};out.split(/\r?\n/).forEach(line=>{const i=line.indexOf('=');if(i>0)v[line.slice(0,i).trim()]=line.slice(i+1).trim();});return v;}
 
   // ---- Shared helpers (also used by the tests) -----------------------------------------------
-  function parseDuration(raw,allowNegative=false){
-    const match=String(raw==null?'':raw).trim().match(/^(-)?(\d{1,3}):([0-5]\d)$/);
-    if(!match)return null;
-    const minutes=Number(match[2])*60+Number(match[3]);
-    if(minutes>720)return null;
-    if(match[1]&&!allowNegative)return null;
-    return match[1]?-minutes:minutes;
-  }
-  function formatDuration(minutes,allowNegative=false){
-    let n=Number(minutes);if(!Number.isFinite(n))n=0;n=Math.round(n);
-    const negative=n<0;n=Math.abs(n);const h=Math.floor(n/60),m=n%60;
-    return (negative&&allowNegative?'-':'')+h+':'+String(m).padStart(2,'0');
-  }
   function curveProgress(t,curve){t=Math.max(0,Math.min(1,t));if(curve==='easein')return t*t;if(curve==='easeout')return 1-(1-t)*(1-t);if(curve==='smooth')return t*t*(3-2*t);if(curve==='smootherstep')return t*t*t*(t*(t*6-15)+10);if(curve==='twilight')return 0.5-0.5*Math.cos(Math.PI*t);if(curve==='rolloff-soft')return Math.log1p(4*t)/Math.log(5);if(curve==='rolloff')return Math.log1p(9*t)/Math.log(10);if(curve==='rolloff-strong')return Math.log1p(19*t)/Math.log(20);if(curve==='exponential')return (Math.exp(4*t)-1)/(Math.exp(4)-1);if(curve==='gamma-late')return Math.pow(t,2.2);if(curve==='gamma-early')return Math.pow(t,0.4545454545);return t;}
   function minutesText(n){n=Math.abs(Number(n)||0);if(n===0)return 'Instant';const h=Math.floor(n/60),m=n%60;return h?(m?h+' h '+m+' min':h+' h'):m+' min';}
   function relText(n,event){n=Number(n)||0;return n===0?'At '+event:minutesText(n)+(n<0?' before ':' after ')+event;}
