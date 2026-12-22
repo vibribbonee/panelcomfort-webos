@@ -23,15 +23,15 @@
       },
       "reauth_confirm": {
         "title": "Pair with the TV again",
-        "description": "The TV no longer accepts this Home Assistant. On the TV, open PanelComfort → Home Assistant → Forget Home Assistant, then select Submit."
+        "description": "The TV forgot this Home Assistant. On the TV: PanelComfort → Home Assistant → Forget, then Submit."
       }
     },
     "error": {
-      "cannot_find_device": "No TV found. Enter its address, or check that Home Assistant is on in PanelComfort on the TV.",
+      "cannot_find_device": "No TV found. Enter its address, or turn on Home Assistant in PanelComfort.",
       "cannot_connect": "Could not reach the PanelComfort endpoint at that address and port.",
       "invalid_host": "Enter a the TV’s private local IPv4 address.",
       "invalid_port": "Enter a port number from 1 to 65535.",
-      "still_paired": "The TV is still paired. Choose Forget Home Assistant in the PanelComfort app on the TV first."
+      "still_paired": "Still paired. On the TV, choose Forget Home Assistant first."
     },
     "abort": {
       "already_configured": "This PanelComfort TV is already configured.",
@@ -43,7 +43,7 @@
     "step": {
       "init": {
         "title": "Room light sensor",
-        "description": "Optional. A lux sensor lets brightness and Dynamic Eye Comfort follow the room.",
+        "description": "Optional: a lux sensor so brightness follows the room.",
         "data": {
           "ambient_lux_entity": "Light sensor (optional)"
         }

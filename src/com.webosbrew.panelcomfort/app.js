@@ -214,9 +214,10 @@
   let currentRows=[];
   const menu=$('menu'),pane=$('pane');
   function section(){return SECTIONS.filter(s=>s.id===ui.section)[0]||SECTIONS[0];}
+  const ICONS={"quick": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "schedule": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "brightness": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>", "eye": "<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "leds": "<rect x=\"2\" y=\"9\" width=\"20\" height=\"6\" rx=\"2\"/><path d=\"M7 12h0M12 12h0M17 12h0M7 5v1M12 4v2M17 5v1M7 18v1M12 18v2M17 18v1\"/>", "connections": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "service": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/>"};
   function renderMenu(){
     menu.textContent='';
-    SECTIONS.forEach(s=>{const b=document.createElement('button');b.textContent=s.title;b.dataset.section=s.id;b.className=s.id===ui.section?'current':'';
+    SECTIONS.forEach(s=>{const b=document.createElement('button');b.innerHTML='<svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[s.id]||'')+'</svg>';b.appendChild(document.createTextNode(s.title));b.dataset.section=s.id;b.className=s.id===ui.section?'current':'';
       b.addEventListener('click',()=>{select(s.id);b.focus();});b.addEventListener('mousemove',()=>{if(document.activeElement!==b)b.focus();});
       b.addEventListener('focus',()=>{if(ui.section!==s.id)select(s.id);setHelp('');});menu.appendChild(b);});
   }

@@ -11,22 +11,22 @@
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><span class="mark">PC</span><div><p class="kicker">ROOTED webOS · LOCAL DASHBOARD</p><h1>PanelComfort</h1><p class="sub">Scheduled backlight, Eye Comfort and ambient response</p></div></div>
+      <div class="brand"><span class="mark">PC</span><div><h1>PanelComfort</h1></div></div>
       <div class="connection"><span id="connectionDot" class="dot"></span><span id="connectionText">Connecting to TV…</span><button id="refresh" class="button ghost small">Refresh</button></div>
     </header>
     <div id="notice" class="notice" role="status" aria-live="polite">Loading TV status…</div>
 
     <section class="hero">
-      <div><p class="kicker">QUICK CONTROL</p><h2 id="heroTitle">Your TV, at a glance</h2><p id="heroDetail">PanelComfort updates on the TV even while this page is closed.</p></div>
-      <div class="hero-actions"><button id="movieToggle" class="button movie">Toggle Movie Mode</button><button id="movieOn" class="button ghost">Movie Mode on</button><button id="movieOff" class="button ghost">Resume schedule</button></div>
+      <div><h2 id="heroTitle">Connecting…</h2><p id="heroDetail"></p></div>
+      <div class="hero-actions"><button id="movieToggle" class="button movie">Movie Mode</button><button id="movieOn" class="button ghost" hidden>Movie Mode on</button><button id="movieOff" class="button ghost" hidden>Resume schedule</button></div>
     </section>
 
     <section class="stats" aria-label="Current status">
-      <article class="stat"><span>TV local time</span><strong id="time">--:--</strong><small id="date">Waiting for status</small></article>
-      <article class="stat"><span>Screen backlight target</span><strong id="backlight">--%</strong><small>Set value, not measured</small></article>
+      <article class="stat"><span>TV time</span><strong id="time">--:--</strong><small id="date">Waiting for status</small></article>
+      <article class="stat"><span>Backlight</span><strong id="backlight">--%</strong></article>
       <article class="stat"><span>Schedule phase</span><strong id="phase">—</strong><small id="eyeState">Eye Comfort: —</small></article>
       <article class="stat"><span>Ambient reading</span><strong id="lux">— lx</strong><small id="luxAge">No recent sensor data</small></article>
-      <article class="stat"><span>Last screen command</span><strong id="screenApply">Unknown</strong><small id="screenApplyDetail">No TV response recorded</small></article>
+      <article class="stat"><span>Last change</span><strong id="screenApply">Unknown</strong><small id="screenApplyDetail">No TV response recorded</small></article>
     </section>
 
     <nav class="tabs" role="tablist" aria-label="Settings">
