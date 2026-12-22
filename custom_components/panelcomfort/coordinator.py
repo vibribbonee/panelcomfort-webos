@@ -116,7 +116,7 @@ class PanelComfortCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             name="PanelComfort TV",
             manufacturer="PanelComfort",
             model="LG webOS panel scheduler",
-            configuration_url=f"http://{self.host}:{self.port}{CONTROL_PATH}?action=status",
+            configuration_url=f"http://{self.host}:{self.port}/",
         )
 
     def _url(self, query: str) -> str:

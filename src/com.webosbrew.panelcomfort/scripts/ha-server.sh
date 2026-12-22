@@ -49,7 +49,6 @@ case "${1:-restart}" in
       printf 'HA_DEVICE_ID=%s\n' "${HA_DEVICE_ID:-}"
       printf 'HA_API_ENABLED=%s\n' "${HA_API_ENABLED:-0}"
       printf 'WEBHOOK_ENABLED=%s\n' "${WEBHOOK_ENABLED:-0}"
-      printf 'WEB_UI_ENABLED=%s\n' "${WEB_UI_ENABLED:-0}"
       if [ "${HA_API_ENABLED:-0}" = 1 ] && [ -f "$PIDFILE" ] && valid_listener_pid "$(cat "$PIDFILE" 2>/dev/null)"; then echo HA_API_RUNNING=1; else echo HA_API_RUNNING=0; fi
     else echo HA_API_RUNNING=0; fi
     get_lan_ip 2>/dev/null | sed 's/^/TV_LAN_IP=/' || true
@@ -62,7 +61,7 @@ stop_listener
 stop_owned "$SSDP_PIDFILE" 'ssdp-broadcast.sh'
 [ -r "$CFG" ] || exit 0
 . "$CFG"
-ha_enabled=${HA_API_ENABLED:-0}; webhook_enabled=${WEBHOOK_ENABLED:-0}; web_ui_enabled=${WEB_UI_ENABLED:-0}
+ha_enabled=${HA_API_ENABLED:-0}; webhook_enabled=${WEBHOOK_ENABLED:-0}
 port=${HA_API_PORT:-8765}
 case "$port" in ''|*[!0-9]*) echo 'ERROR=Local control port must be numeric' >> "$LOG"; exit 1;; esac
 [ "$port" -ge 1024 ] 2>/dev/null && [ "$port" -le 65535 ] 2>/dev/null || { echo 'ERROR=Local control port must be 1024-65535' >> "$LOG"; exit 1; }
@@ -106,7 +105,7 @@ cat > "$WEBROOT/index.html" <<'HTML'
 <body>
   <main>
     <h1>PanelComfort is running</h1>
-    <p>This status page is available on your local network. Enable Home Assistant or webhook controls separately in the TV app. Enabling the optional browser dashboard replaces this page with the control dashboard. HyperHDR has a separate control page, usually on port 8090.</p>
+    <p>This status page is available on your local network. Enable Home Assistant or webhook controls separately in the TV app. HyperHDR has a separate control page, usually on port 8090.</p>
     <ul>
       <li><a href="/cgi-bin/panelcomfort-health.cgi">Check service health</a></li>
 HTML
@@ -128,14 +127,8 @@ cat >> "$WEBROOT/index.html" <<'HTML'
 </html>
 HTML
 chmod 644 "$WEBROOT/index.html"
-if [ "$web_ui_enabled" = 1 ]; then
-  mkdir -p "$ROOT_DIR/web-ui"
-  [ -r "$ROOT_DIR/web-ui/index.html" ] && cp -R "$ROOT_DIR/web-ui/." "$WEBROOT/"
-  cp "$ROOT_DIR/panelcomfort-web.cgi" "$WEBROOT/cgi-bin/panelcomfort-web.cgi"
-  chmod 755 "$WEBROOT/cgi-bin/panelcomfort-web.cgi"
-else
-  rm -f "$WEBROOT/panelcomfort.css" "$WEBROOT/panelcomfort.js" "$WEBROOT/cgi-bin/panelcomfort-web.cgi"
-fi
+# The old browser dashboard is gone (settings live in the TV app): clear what older versions served.
+rm -f "$WEBROOT/panelcomfort.css" "$WEBROOT/panelcomfort.js" "$WEBROOT/cgi-bin/panelcomfort-web.cgi"
 if [ "$ha_enabled" = 1 ]; then
   cp "$ROOT_DIR/panelcomfort-ha.cgi" "$WEBROOT/cgi-bin/panelcomfort-ha.cgi"
   cp "$ROOT_DIR/panelcomfort-discovery.cgi" "$WEBROOT/cgi-bin/panelcomfort-discovery.cgi"
@@ -183,5 +176,5 @@ if [ "$ha_enabled" = 1 ] && [ -x "$ROOT_DIR/ssdp-broadcast.sh" ]; then
   nohup "$ROOT_DIR/ssdp-broadcast.sh" >/tmp/panelcomfort-ssdp.log 2>&1 &
   echo $! > "$SSDP_PIDFILE"
 fi
-printf '%s listener running on 0.0.0.0:%s (HA=%s, webhooks=%s, web_ui=%s); private-network checks enabled for control\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$port" "$ha_enabled" "$webhook_enabled" "$web_ui_enabled" >> "$LOG"
+printf '%s listener running on 0.0.0.0:%s (HA=%s, webhooks=%s); private-network checks enabled for control\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$port" "$ha_enabled" "$webhook_enabled" >> "$LOG"
 exit 0

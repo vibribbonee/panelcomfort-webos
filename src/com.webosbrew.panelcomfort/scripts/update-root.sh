@@ -8,7 +8,7 @@ HOOK="$HOOK_DIR/90-panelcomfort"
 # The version lives only in appinfo.json.
 VERSION=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([0-9.]*\)".*/\1/p' "$APP_DIR/appinfo.json" | head -n 1)
 [ -n "$VERSION" ] || { echo "ERROR=Could not read the app version"; exit 1; }
-FILES="daemon.sh apply-queue.sh start.sh ha-server.sh panelcomfort-httpd.js ssdp-broadcast.sh hyperhdr.sh hyperhdr-retry.sh picture-watch.sh panelcomfort.cgi panelcomfort-ha.cgi panelcomfort-discovery.cgi panelcomfort-web.cgi panelcomfort-health.cgi default.env install-root.sh remove-root.sh update-root.sh"
+FILES="daemon.sh apply-queue.sh start.sh ha-server.sh panelcomfort-httpd.js ssdp-broadcast.sh hyperhdr.sh hyperhdr-retry.sh picture-watch.sh panelcomfort.cgi panelcomfort-ha.cgi panelcomfort-discovery.cgi panelcomfort-health.cgi default.env install-root.sh remove-root.sh update-root.sh"
 mkdir -p "$ROOT_DIR" "$HOOK_DIR"
 current=$(cat "$ROOT_DIR/service-version" 2>/dev/null || true)
 for f in $FILES; do
@@ -23,7 +23,7 @@ if [ "$current" = "$VERSION" ]; then
   [ "$unchanged" = 1 ] && exit 0
 fi
 for f in $FILES; do cp "$APP_DIR/scripts/$f" "$ROOT_DIR/$f"; done
-chmod 700 "$ROOT_DIR/daemon.sh" "$ROOT_DIR/apply-queue.sh" "$ROOT_DIR/start.sh" "$ROOT_DIR/ha-server.sh" "$ROOT_DIR/panelcomfort-httpd.js" "$ROOT_DIR/ssdp-broadcast.sh" "$ROOT_DIR/hyperhdr.sh" "$ROOT_DIR/hyperhdr-retry.sh" "$ROOT_DIR/picture-watch.sh" "$ROOT_DIR/update-root.sh" "$ROOT_DIR/panelcomfort.cgi" "$ROOT_DIR/panelcomfort-ha.cgi" "$ROOT_DIR/panelcomfort-discovery.cgi" "$ROOT_DIR/panelcomfort-web.cgi" "$ROOT_DIR/panelcomfort-health.cgi"
+chmod 700 "$ROOT_DIR/daemon.sh" "$ROOT_DIR/apply-queue.sh" "$ROOT_DIR/start.sh" "$ROOT_DIR/ha-server.sh" "$ROOT_DIR/panelcomfort-httpd.js" "$ROOT_DIR/ssdp-broadcast.sh" "$ROOT_DIR/hyperhdr.sh" "$ROOT_DIR/hyperhdr-retry.sh" "$ROOT_DIR/picture-watch.sh" "$ROOT_DIR/update-root.sh" "$ROOT_DIR/panelcomfort.cgi" "$ROOT_DIR/panelcomfort-ha.cgi" "$ROOT_DIR/panelcomfort-discovery.cgi" "$ROOT_DIR/panelcomfort-health.cgi"
 chmod 755 "$ROOT_DIR/install-root.sh" "$ROOT_DIR/remove-root.sh"
 if [ ! -f "$ROOT_DIR/config.env" ]; then cp "$ROOT_DIR/default.env" "$ROOT_DIR/config.env"; fi
 # This release removes the in-app remote-key mapping; it could not work globally across TV apps.
@@ -58,7 +58,6 @@ ensure_line EYE_START_OFFSET 15
 ensure_line EYE_END_OFFSET 0
 ensure_line SUNRISE_OFFSET 0
 ensure_line PROFILE_PROTECTION_ENABLED 1
-ensure_line WEB_UI_ENABLED 0
 ensure_line HA_API_ENABLED 0
 ensure_line HA_API_PORT 8765
 ensure_line HA_DEVICE_ID ''
@@ -83,9 +82,9 @@ if ! grep -Eq '^HA_DEVICE_ID=[a-fA-F0-9]{24}$' "$ROOT_DIR/config.env"; then
   sed "s/^HA_DEVICE_ID=.*/HA_DEVICE_ID=$device_id/" "$ROOT_DIR/config.env" > "$ROOT_DIR/config.env.tmp" && mv "$ROOT_DIR/config.env.tmp" "$ROOT_DIR/config.env"
 fi
 chmod 600 "$ROOT_DIR/config.env"
-mkdir -p "$ROOT_DIR/web-ui"
-if [ -d "$APP_DIR/web-ui" ]; then rm -f "$ROOT_DIR/web-ui/index.html" "$ROOT_DIR/web-ui/panelcomfort.css" "$ROOT_DIR/web-ui/panelcomfort.js"; cp -R "$APP_DIR/web-ui/." "$ROOT_DIR/web-ui/"; fi
-chmod 700 "$ROOT_DIR/panelcomfort-web.cgi"
+# Left over from the old browser dashboard.
+rm -rf "$ROOT_DIR/web-ui" "$ROOT_DIR/panelcomfort-web.cgi"
+if grep -q '^WEB_UI_ENABLED=' "$ROOT_DIR/config.env" 2>/dev/null; then grep -v '^WEB_UI_ENABLED=' "$ROOT_DIR/config.env" > "$ROOT_DIR/config.env.tmp" && mv "$ROOT_DIR/config.env.tmp" "$ROOT_DIR/config.env" && chmod 600 "$ROOT_DIR/config.env"; fi
 printf '%s\n' "$VERSION" > "$ROOT_DIR/service-version"
 if [ -f "$HOOK" ]; then
   "$ROOT_DIR/start.sh" || true

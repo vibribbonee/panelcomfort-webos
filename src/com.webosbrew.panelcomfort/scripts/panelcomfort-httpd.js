@@ -63,8 +63,7 @@ function cgiPath(pathname) {
     '/cgi-bin/index.cgi': 'index.cgi',
     '/cgi-bin/panelcomfort-health.cgi': 'panelcomfort-health.cgi',
     '/cgi-bin/panelcomfort-discovery.cgi': 'panelcomfort-discovery.cgi',
-    '/cgi-bin/panelcomfort-ha.cgi': 'panelcomfort-ha.cgi',
-    '/cgi-bin/panelcomfort-web.cgi': 'panelcomfort-web.cgi'
+    '/cgi-bin/panelcomfort-ha.cgi': 'panelcomfort-ha.cgi'
   };
   var file = fixed[pathname];
   var webhook = /^\/cgi-bin\/pc-([a-fA-F0-9]{8})$/.exec(pathname);

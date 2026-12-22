@@ -37,9 +37,8 @@ The first Home Assistant that connects is the only one that can control the TV. 
 ## Security
 
 - Never forward the TV's ports to the internet.
-- The optional browser dashboard has no login: turn it on only on a home network you trust.
 - Webhook links are secrets.
-- **Set up** guesses your location from your internet address (ipapi.co). With a VPN it can be off; type coordinates in the browser dashboard instead.
+- **Set up** guesses your location from your internet address (ipapi.co). With a VPN it can be off; type them under **Schedule → Location** instead.
 
 [Settings and troubleshooting](docs/settings.md) · [Release notes](https://github.com/vibribbonee/panelcomfort-webos/releases/latest)
 

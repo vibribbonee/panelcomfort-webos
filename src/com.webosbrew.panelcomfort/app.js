@@ -65,10 +65,12 @@
   const pending={};  // edits not yet written to the TV
   const svc={reachable:false,configured:false,installed:false,running:false,outdated:false,override:false,paired:false,httpd:false,ip:'',appVersion:'',serviceVersion:'',profile:''};
   const live={backlight:'',phase:'',eye:'',time:''};
-  const ui={section:'quick',hdrIds:[],hdrTest:'',sensor:'',haCheck:'',haLog:'',confirm:'',busy:false,lastRecovery:0,autoUpdated:false,started:false};
+  const ui={section:'quick',hdrIds:[],hdrTest:'',sensor:'',haCheck:'',haLog:'',confirm:'',busy:false,editing:false,lastRecovery:0,autoUpdated:false,started:false};
 
   function get(key,fallback){const v=cfg[key];return v===undefined||v===''?fallback:v;}
   function num(key,fallback){const n=Number(get(key,fallback));return Number.isFinite(n)?n:fallback;}
+  function coordinate(v,limit){const n=Number(v);return v!==''&&Number.isFinite(n)&&Math.abs(n)<=limit?'':'Enter a number from -'+limit+' to '+limit+'.';}
+  function hostCheck(v){return /^[A-Za-z0-9.-]{1,253}$/.test(v)?'':'Enter an IP address or host name.';}
   function hasLocation(){return get('SUNSET_LAT','')!==''&&get('SUNSET_LON','')!=='';}
   function set(key,value){
     if(!svc.configured){toast('Set up the TV service first: Quick settings.','error');return false;}
@@ -82,6 +84,8 @@
   function choice(key,label,options,fallback,extra){return Object.assign({id:key,type:'choice',label:label,options:options,get:()=>get(key,fallback),set:v=>set(key,v)},extra||{});}
   function number(key,label,min,max,fallback,format,extra){return Object.assign({id:key,type:'number',label:label,min:min,max:max,step:1,fast:5,get:()=>num(key,fallback),set:v=>set(key,v),format:format||(n=>n+'%')},extra||{});}
   function clock(key,label,fallback,extra){return Object.assign({id:key,type:'time',label:label,get:()=>get(key,fallback),set:v=>set(key,v)},extra||{});}
+  // Typed: OK opens the TV keyboard; OK saves, Back cancels. check(v) returns why a value is refused.
+  function text(key,label,fallback,check,extra){return Object.assign({id:key,type:'text',label:label,get:()=>get(key,fallback),set:v=>set(key,v),check:check||(()=>'')},extra||{});}
   function action(id,label,value,run,extra){return Object.assign({id:id,type:'action',label:label,value:value,run:run},extra||{});}
   function info(id,label,value,extra){return Object.assign({id:id,type:'info',label:label,value:value},extra||{});}
   function group(label){return {type:'group',label:label};}
@@ -143,8 +147,10 @@
       rows.push(numberChoice('LUX_STABILITY','Ignore changes under',[0,2,5,10,20,50,100],10,' lx',{hint:'Stops small light changes from moving the brightness.'}));
     }
     rows.push(group('Location'));
-    rows.push(action('location','Location',hasLocation()?Number(get('SUNSET_LAT','0')).toFixed(2)+', '+Number(get('SUNSET_LON','0')).toFixed(2):'Not set',detectLocation,
-      {hint:'OK looks it up from your internet address (ipapi.co). To type it, use the browser dashboard.'}));
+    rows.push(action('location','Find location',hasLocation()?Number(get('SUNSET_LAT','0')).toFixed(2)+', '+Number(get('SUNSET_LON','0')).toFixed(2):'Not set',detectLocation,
+      {hint:'OK looks it up from your internet address (ipapi.co). With a VPN it can be off: type it below.'}));
+    rows.push(text('SUNSET_LAT','Latitude','',v=>coordinate(v,89),{clean:v=>Number(v).toFixed(4),empty:'Not set',placeholder:'52.37',hint:'Degrees, south is negative.'}));
+    rows.push(text('SUNSET_LON','Longitude','',v=>coordinate(v,180),{clean:v=>Number(v).toFixed(4),empty:'Not set',placeholder:'4.90',hint:'Degrees, west is negative.'}));
     return rows;
   }
   function brightnessRows(){
@@ -183,16 +189,17 @@
       group('Connection'),
       choice('HYPERHDR_INSTANCE_IDS','Instances',instances,'all',{hint:'Test the connection to list them.'}),
       action('hdrTest','Test connection',ui.hdrTest||'Test',testHyperHDR),
-      info('hdrAddress','Address',get('HYPERHDR_HOST','127.0.0.1')+' · port '+get('HYPERHDR_PORT','auto'),{sub:'Change it in the browser dashboard.'})];
+      text('HYPERHDR_HOST','Server','127.0.0.1',hostCheck,{placeholder:'127.0.0.1',hint:'127.0.0.1 when HyperHDR runs on this TV.'}),
+      text('HYPERHDR_PORT','Port','auto',v=>v==='auto'||(/^\d{1,5}$/.test(v)&&+v>=1&&+v<=65535)?'':'Enter auto or 1 to 65535.',{placeholder:'auto',hint:'auto finds it.'}),
+      text('HYPERHDR_TOKEN','Token','',v=>/^[A-Za-z0-9._-]{1,256}$/.test(v)?'':'Letters, digits, dots, dashes and underscores only.',{secret:true,placeholder:'Empty keeps the saved token',hint:'Only if HyperHDR asks for one.'})];
     return [toggle('HYPERHDR_ENABLED','Control LEDs',{hint:'Fades HyperHDR (v22 or newer) with the screen.'})].concat(disableAll(rows,get('HYPERHDR_ENABLED','0')!=='1'));
   }
   function connectionRows(){
     const port=get('HA_API_PORT','8765'),host=svc.ip,base=host?'http://'+host+':'+port:'';
     const token=get('WEBHOOK_TOKEN',''),hook=base&&/^[a-fA-F0-9]{8}$/.test(token)?base+'/cgi-bin/pc-'+token:'';
-    const haOn=get('HA_API_ENABLED','0')==='1',webOn=get('WEB_UI_ENABLED','0')==='1',hooksOn=get('WEBHOOK_ENABLED','0')==='1';
+    const haOn=get('HA_API_ENABLED','0')==='1',hooksOn=get('WEBHOOK_ENABLED','0')==='1';
     const rows=[toggle('HA_API_ENABLED','Home Assistant',{sub:haOn?(svc.paired?'Paired':svc.httpd?'Waiting for Home Assistant':'Starting…'):'',hint:'Home Assistant finds the TV and adds it. The first one to connect is paired.'})];
     if(haOn&&svc.paired)rows.push(action('forget','Forget Home Assistant',ui.confirm==='forget'?'Press OK again':'Forget',forgetHomeAssistant,{hint:'Lets another Home Assistant pair.'}));
-    rows.push(toggle('WEB_UI_ENABLED','Browser dashboard',{sub:webOn&&base?base+'/':'',hint:'Change settings from a phone or computer. No login: only on a home network you trust.'}));
     rows.push(toggle('WEBHOOK_ENABLED','Webhooks',{sub:hooksOn&&hook?hook:'',hint:'Add ?movie=on, ?movie=off, ?movie=toggle or ?ambient_lux=120. Keep the link private.'}));
     if(hooksOn)rows.push(action('rotate','New webhook link',ui.confirm==='rotate'?'Press OK again':'Replace',rotateWebhook,{hint:'The old link stops working.'}));
     rows.push(group('Network'));
@@ -227,6 +234,7 @@
     if(row.type==='choice'){const v=row.get(),o=row.options.filter(x=>x[0]===v)[0];return o?o[1]:v;}
     if(row.type==='number')return row.format(row.get());
     if(row.type==='time')return row.get();
+    if(row.type==='text')return row.secret?(row.get()?'Set':'Not set'):(row.get()||row.empty||'');
     return typeof row.value==='function'?row.value():row.value;
   }
   function atEnd(row,dir){
@@ -238,6 +246,8 @@
   function adjustable(row){return row&&!row.disabled&&(row.type==='toggle'||row.type==='choice'||row.type==='number'||row.type==='time');}
   function focusable(row){return row.type!=='group'&&row.type!=='info'&&!row.disabled;}
   function render(){
+    // Don't rebuild under someone typing; finishing the edit renders.
+    if(ui.editing)return;
     const active=document.activeElement,focusId=active&&active.dataset&&active.dataset.row;
     const keepIndex=focusId?currentRows.filter(focusable).map(r=>r.id).indexOf(focusId):-1;
     currentRows=section().rows();
@@ -292,12 +302,27 @@
     if(row.type==='toggle')row.set(!row.get());
     else if(row.type==='choice'){const values=row.options.map(o=>o[0]);const i=values.indexOf(row.get());row.set(values[(i+1)%values.length]);}
     else if(row.type==='action'&&!ui.busy)row.run();
+    else if(row.type==='text')editText(row);
+  }
+  function editText(row){
+    const el=pane.querySelector('[data-row="'+row.id+'"]');if(!el)return;
+    const value=el.querySelector('.value'),input=document.createElement('input');
+    input.className='edit';input.value=row.secret?'':row.get();input.placeholder=row.placeholder||'';input.spellcheck=false;input.autocomplete='off';
+    value.textContent='';value.appendChild(input);ui.editing=true;input.focus();input.select();
+    let done=false;const finish=save=>{
+      if(done)return;const v=input.value.trim();
+      if(save&&!(row.secret&&v==='')){const why=row.check(v);if(why){toast(why,'error');return;}}
+      done=true;ui.editing=false;if(save&&!(row.secret&&v===''))row.set(row.clean?row.clean(v):v);render();const again=pane.querySelector('[data-row="'+row.id+'"]');if(again)again.focus({preventScroll:true});
+    };
+    input.addEventListener('keydown',e=>{if(e.keyCode===13){finish(true);e.preventDefault();}else if(e.keyCode===461||e.keyCode===27){finish(false);e.preventDefault();}e.stopPropagation();});
+    input.addEventListener('blur',()=>finish(false));input.addEventListener('click',e=>e.stopPropagation());
   }
 
   // ---- Remote navigation ---------------------------------------------------------------------
   function focusMenu(){const b=menu.querySelector('[data-section="'+ui.section+'"]');if(b)b.focus();}
   function enterPane(){const rows=rowElements();if(rows.length)rows[0].focus();}
   document.addEventListener('keydown',e=>{
+    if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
     const k=e.keyCode,inMenu=menu.contains(document.activeElement),inPane=pane.contains(document.activeElement);
     if(k===461||k===27||k===8){if(inPane){focusMenu();e.preventDefault();}return;}
     if(!inMenu&&!inPane){if(k>=37&&k<=40||k===13){focusMenu();e.preventDefault();}return;}
@@ -318,7 +343,7 @@
   pane.addEventListener('wheel',e=>{pane.scrollTop+=e.deltaY;e.preventDefault();},{passive:false});
 
   // ---- Saving: only the keys changed here, so edits made elsewhere at the same time stay -----
-  const RESTART_KEYS=['ENABLED','PROFILE_PROTECTION_ENABLED','WEB_UI_ENABLED','HA_API_ENABLED','HA_API_PORT','WEBHOOK_ENABLED','HYPERHDR_ENABLED'];
+  const RESTART_KEYS=['ENABLED','PROFILE_PROTECTION_ENABLED','HA_API_ENABLED','HA_API_PORT','WEBHOOK_ENABLED','HYPERHDR_ENABLED'];
   let saveTimer=0,saving=false;
   function queueSave(){window.clearTimeout(saveTimer);saveTimer=window.setTimeout(flush,800);}
   function toBase64(text){return btoa(unescape(encodeURIComponent(text)));}
@@ -346,7 +371,7 @@
   function flashSaved(){const s=$('saved');s.hidden=false;window.clearTimeout(savedTimer);savedTimer=window.setTimeout(()=>s.hidden=true,1800);}
 
   // ---- Status --------------------------------------------------------------------------------
-  const FILES='daemon.sh apply-queue.sh start.sh ha-server.sh panelcomfort-httpd.js ssdp-broadcast.sh hyperhdr.sh hyperhdr-retry.sh picture-watch.sh panelcomfort.cgi panelcomfort-ha.cgi panelcomfort-discovery.cgi panelcomfort-web.cgi panelcomfort-health.cgi install-root.sh remove-root.sh update-root.sh';
+  const FILES='daemon.sh apply-queue.sh start.sh ha-server.sh panelcomfort-httpd.js ssdp-broadcast.sh hyperhdr.sh hyperhdr-retry.sh picture-watch.sh panelcomfort.cgi panelcomfort-ha.cgi panelcomfort-discovery.cgi panelcomfort-health.cgi install-root.sh remove-root.sh update-root.sh';
   const STATUS_COMMAND='echo PC_STATUS_OK=1; echo APP_VERSION=$(sed -n \'s/^[[:space:]]*"version":[[:space:]]*"\\([0-9.]*\\)".*/\\1/p\' '+APP_DIR+'/appinfo.json | head -n 1); '+
     'echo ROOT_SCRIPT_VERSION=$(cat '+ROOT+'/service-version 2>/dev/null || echo missing); ok=1; for f in '+FILES+'; do [ -x '+ROOT+'/$f ] || ok=0; done; [ -r '+ROOT+'/default.env ] || ok=0; echo ROOT_SCRIPTS_OK=$ok; '+
     'if [ -f '+ROOT+'/config.env ]; then echo CONFIG_PRESENT=1; cat '+ROOT+'/config.env; fi; [ -f '+HOOK+' ] && echo BOOT_INSTALLED=1 || echo BOOT_INSTALLED=0; '+
@@ -485,7 +510,7 @@
     const out=stdout(await lunaExec('fetch(){ if command -v curl >/dev/null 2>&1; then curl -4fsSL --max-time 10 "$1" 2>/dev/null; elif command -v wget >/dev/null 2>&1; then wget -q -T 10 -O - "$1" 2>/dev/null; fi; }; data=$(fetch https://ipapi.co/json/ || true); case "$data" in *latitude*longitude*) printf "%s" "$data"; exit 0;; esac; fetch "http://ip-api.com/json/?fields=status,lat,lon,city"',25000));
     let data=null;try{data=JSON.parse(out);}catch(_){}
     const lat=data&&Number(data.latitude!==undefined?data.latitude:data.lat),lon=data&&Number(data.longitude!==undefined?data.longitude:data.lon);
-    if(!data||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>89||Math.abs(lon)>180)throw new Error('enter it in the browser dashboard');
+    if(!data||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>89||Math.abs(lon)>180)throw new Error('type it under Schedule → Location');
     set('SUNSET_LAT',lat.toFixed(4));set('SUNSET_LON',lon.toFixed(4));return data.city||'';
   }
   function testHyperHDR(){return busy('LED test failed',async()=>{

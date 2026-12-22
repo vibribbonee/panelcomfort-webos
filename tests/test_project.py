@@ -50,7 +50,7 @@ def rebase_script(source: pathlib.Path, root: pathlib.Path, dest: pathlib.Path |
 
 class ProjectStaticTests(unittest.TestCase):
     def test_all_javascript_parses_on_node(self):
-        for file in (APP / "app.js", APP / "web-ui/panelcomfort.js"):
+        for file in (APP / "app.js",):
             with self.subTest(file=file.name):
                 run(["node", "--check", str(file)])
 
@@ -118,13 +118,13 @@ class ProjectStaticTests(unittest.TestCase):
         for _, title, builder in sections:
             self.assertIn("function " + builder + "()", js, f"missing rows builder for {title}")
         # Settings are keys of config.env, written only through the allow-listed patch writer.
-        keys = set(re.findall(r"(?:toggle|choice|number|clock|numberChoice)\('([A-Z_]+)'", js))
+        keys = set(re.findall(r"(?:toggle|choice|number|clock|numberChoice|text)\('([A-Z_]+)'", js))
         defaults = (SCRIPTS / "default.env").read_text() + (SCRIPTS / "install-root.sh").read_text()
         for key in keys:
             self.assertIn(key, defaults, f"{key} has no default on a fresh install")
 
     def test_legacy_webkit_compatible_syntax(self):
-        for file in (APP / "app.js", APP / "web-ui/panelcomfort.js"):
+        for file in (APP / "app.js",):
             source = file.read_text()
             for pattern, name in [
                 (r"\?\?", "nullish coalescing"),
@@ -138,7 +138,7 @@ class ProjectStaticTests(unittest.TestCase):
     def test_versions_are_consistent(self):
         # appinfo.json is the only place the version is written; everything else reads it.
         self.assertRegex(VERSION, r"^\d+\.\d+\.\d+$")
-        files = [APP / "app.js", APP / "index.html", APP / "web-ui/index.html", BASE / "build-ipk.sh"]
+        files = [APP / "app.js", APP / "index.html", BASE / "build-ipk.sh"]
         files += [SCRIPTS / n for n in ("install-root.sh", "update-root.sh", "panelcomfort-health.cgi", "panelcomfort-discovery.cgi", "ssdp-broadcast.sh")]
         for file in files:
             self.assertNotRegex(file.read_text(), r"(?<![\d.])\d+\.\d+\.\d+(?![\d.])", f"hard-coded version in {file.name}")
@@ -149,14 +149,35 @@ class ProjectStaticTests(unittest.TestCase):
         out = run(["sed", "-n", expr, str(APP / "appinfo.json")]).stdout.strip()
         self.assertEqual(VERSION, out)
 
-    def test_dashboard_is_opt_in_for_fresh_install(self):
-        self.assertRegex((SCRIPTS / "default.env").read_text(), r"(?m)^WEB_UI_ENABLED=0$")
-        self.assertRegex((SCRIPTS / "install-root.sh").read_text(), r"(?m)^ensure_line WEB_UI_ENABLED 0$")
-        self.assertRegex((SCRIPTS / "update-root.sh").read_text(), r"(?m)^ensure_line WEB_UI_ENABLED 0$")
-        js = (APP / "app.js").read_text()
-        # The TV app only changes it from its own toggle row.
-        self.assertIn("toggle('WEB_UI_ENABLED'", js)
-        self.assertNotRegex(js, r"WEB_UI_ENABLED=1")
+    def test_old_browser_dashboard_is_gone(self):
+        # Settings live in the TV app; installs and updates clear what older versions left.
+        self.assertFalse((APP / "web-ui").exists())
+        self.assertFalse((SCRIPTS / "panelcomfort-web.cgi").exists())
+        self.assertNotIn("WEB_UI_ENABLED", (SCRIPTS / "default.env").read_text())
+        self.assertNotIn("panelcomfort-web.cgi", (SCRIPTS / "panelcomfort-httpd.js").read_text())
+        for name in ("install-root.sh", "update-root.sh"):
+            self.assertIn('rm -rf "$ROOT_DIR/web-ui" "$ROOT_DIR/panelcomfort-web.cgi"', (SCRIPTS / name).read_text())
+        self.assertNotIn("browser dashboard", (APP / "app.js").read_text().lower())
+
+    def test_typed_rows_refuse_unsafe_values(self):
+        # config.env is sourced by sh, so typed values may hold only plain characters.
+        source = (APP / "app.js").read_text()
+        helpers = [re.search(r"  function %s\(v[^)]*\)\{[^\n]*\}" % n, source).group(0) for n in ("coordinate", "hostCheck")]
+        port = re.search(r"text\('HYPERHDR_PORT','Port','auto',(v=>.*?),\{", source).group(1)
+        token = re.search(r"text\('HYPERHDR_TOKEN','Token','',(v=>.*?),\{", source).group(1)
+        checks = """
+console.log(JSON.stringify({
+ lat:[coordinate('52.37',89),coordinate('-89',89),coordinate('90',89),coordinate('',89),coordinate('$(x)',89)],
+ host:[hostCheck('192.168.1.5'),hostCheck('leds.local'),hostCheck('a b'),hostCheck('a;b'),hostCheck('')],
+ port:[port('auto'),port('8090'),port('0'),port('70000'),port('80a')],
+ token:[token('abc-1.2_x'),token('a b'),token('$(id)')]}));"""
+        program = "\n".join(helpers) + "\nconst port=" + port + ",token=" + token + ";" + checks
+        payload = json.loads(run(["node", "-e", program]).stdout)
+        ok = lambda xs: [x == "" for x in xs]
+        self.assertEqual([True, True, False, False, False], ok(payload["lat"]))
+        self.assertEqual([True, True, False, False, False], ok(payload["host"]))
+        self.assertEqual([True, True, False, False, False], ok(payload["port"]))
+        self.assertEqual([True, False, False], ok(payload["token"]))
 
     def test_picture_watcher_queries_fields_it_reads(self):
         source = (SCRIPTS / "picture-watch.sh").read_text()
@@ -401,50 +422,6 @@ if [ "${1:-}" = "--calculate" ]; then echo "39 off night 20"; else echo applied 
         self.assertTrue(payload["ok"])
         self.assertEqual("panelcomfort", payload["domain"])
         self.assertEqual("0123456789abcdef01234567", payload["device_id"])
-
-    def test_dashboard_is_off_by_default_and_same_origin_guarded(self):
-        conf = "WEB_UI_ENABLED=0\nHA_API_ENABLED=0\n"
-        res = self.cgi("panelcomfort-web.cgi", "action=status", conf)
-        self.assertIn("Status: 404 Not Found", res.stdout)
-        conf = "WEB_UI_ENABLED=1\nHA_API_ENABLED=0\nENABLED=1\nEYE_ENABLED=1\n"
-        res = self.cgi("panelcomfort-web.cgi", "", conf, body="action=movie_on", extra_env={"HTTP_ORIGIN":"http://attacker.invalid", "HTTP_HOST":"10.0.2.186:8765"})
-        self.assertIn("Status: 403 Forbidden", res.stdout)
-        self.assertFalse((self.root / "override.flag").exists())
-
-    def test_dashboard_save_preserves_eye_timing_and_secures_config(self):
-        conf = "WEB_UI_ENABLED=1\nHA_API_ENABLED=0\nENABLED=1\nEYE_ENABLED=1\nEYE_TIMING=linked\n"
-        body = "action=save&enabled=1&dim_mode=fixed&dim_start=21%3A00&dim_duration=60&up_mode=fixed&undim_start=06%3A30&undim_duration=45&curve=smooth&method=duration&min_brightness=18&max_brightness=80&movie_brightness_enabled=0&movie_brightness=80&eye_enabled=1&eye_mode=dynamic&eye_lux_threshold=50&eye_timing=linked&eye_start=21%3A30&eye_end=06%3A30&eye_start_offset=15&eye_end_offset=0&latitude=&longitude=&sunset_offset=-20&sunrise_offset=0&ambient_lux_min=5&ambient_lux_max=500&lux_stability=10&ambient_brightness_offset=0&hyperhdr_enabled=0&hyperhdr_min_brightness=12&hyperhdr_max_brightness=60&profile_protection=1"
-        res = self.cgi("panelcomfort-web.cgi", "", conf, body=body)
-        self.assertEqual(0, res.returncode, res.stderr)
-        payload_text = re.split(r"\r?\n\r?\n", res.stdout, maxsplit=1)[1]
-        payload = json.loads(payload_text)
-        self.assertEqual("linked", payload["eye_timing"])
-        self.assertRegex((self.root / "config.env").read_text(), r"(?m)^EYE_TIMING=linked$")
-        self.assertEqual(0o600, (self.root / "config.env").stat().st_mode & 0o777)
-        custom_body = body.replace("eye_timing=linked", "eye_timing=custom")
-        custom_res = self.cgi("panelcomfort-web.cgi", "", conf, body=custom_body)
-        custom_payload = json.loads(re.split(r"\r?\n\r?\n", custom_res.stdout, maxsplit=1)[1])
-        self.assertEqual("custom", custom_payload["eye_timing"])
-        self.assertRegex((self.root / "config.env").read_text(), r"(?m)^EYE_TIMING=custom$")
-        self.assertEqual(0o600, (self.root / "config.env").stat().st_mode & 0o777)
-
-    def test_dashboard_connection_settings(self):
-        conf = "WEB_UI_ENABLED=1\nHA_API_ENABLED=0\nENABLED=1\nHYPERHDR_HOST=127.0.0.1\nHYPERHDR_PORT=auto\nHYPERHDR_TOKEN=old-token\nWEBHOOK_HOST=\n"
-        body = "action=connection&hyperhdr_host=leds.example&hyperhdr_port=8090&hyperhdr_token=&hyperhdr_token_clear=0&webhook_host=tv.example"
-        res = self.cgi("panelcomfort-web.cgi", "", conf, body=body)
-        payload = json.loads(re.split(r"\r?\n\r?\n", res.stdout, maxsplit=1)[1])
-        self.assertEqual(("leds.example", "8090", True, "tv.example"), (payload["hyperhdr_host"], payload["hyperhdr_port"], payload["hyperhdr_token_set"], payload["webhook_host"]))
-        saved = (self.root / "config.env").read_text()
-        self.assertIn("HYPERHDR_TOKEN=old-token", saved, "an empty token field keeps the saved token")
-        self.assertNotIn("old-token", res.stdout, "the token is never sent back")
-        self.assertTrue((self.root / "apply-queue.pending").exists())
-        cleared = self.cgi("panelcomfort-web.cgi", "", saved, body=body.replace("token_clear=0", "token_clear=1"))
-        self.assertFalse(json.loads(re.split(r"\r?\n\r?\n", cleared.stdout, maxsplit=1)[1])["hyperhdr_token_set"])
-        for bad in ("hyperhdr_host=a%2Fb", "hyperhdr_port=70000", "hyperhdr_port=", "webhook_host=a%20b"):
-            key = bad.split("=")[0]
-            attempt = re.sub(key + r"=[^&]*", bad, body)
-            res = self.cgi("panelcomfort-web.cgi", "", conf, body=attempt)
-            self.assertIn("400 Bad Request", res.stdout, bad)
 
     def test_hyperhdr_detects_and_applies_both_instances(self):
         bin_dir = pathlib.Path(self.tmp.name) / "bin"; bin_dir.mkdir()

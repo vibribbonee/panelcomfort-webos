@@ -19,7 +19,7 @@
     <div id="nowPhase" class="fact">Checking…</div>
     <div id="nowEye" class="fact"></div>
     <div id="nowNext" class="fact"></div>
-    <div class="chart"><svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="M0 20H1000M0 160H1000M0 300H1000"/><path id="chartArea" class="area" d=""/><path id="chartLine" class="line" d=""/><line id="chartNow" class="now" x1="0" y1="0" x2="0" y2="300"/></svg><div id="chartTicks" class="ticks"></div></div>
+    <div class="chart"><svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dayNight" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="250"><stop offset="0" stop-color="#f0b84a"/><stop offset="1" stop-color="#c8603c"/></linearGradient></defs><path class="grid" d="M0 20H1000M0 160H1000M0 300H1000"/><path id="chartArea" class="area" fill="url(#dayNight)" d=""/><path id="chartLine" class="line" stroke="url(#dayNight)" d=""/><line id="chartNow" class="now" x1="0" y1="0" x2="0" y2="300"/></svg><div id="chartTicks" class="ticks"></div></div>
   </aside>
   <p id="help" class="help"></p>
   <div id="toast" class="toast" role="status" hidden></div>

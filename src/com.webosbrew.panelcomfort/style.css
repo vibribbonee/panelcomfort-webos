@@ -55,8 +55,8 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--b
 .chart{position:absolute;left:34px;right:34px;bottom:30px}
 .chart svg{display:block;width:100%;height:170px}
 .chart .grid{stroke:var(--line);stroke-width:2;fill:none;vector-effect:non-scaling-stroke}
-.chart .area{fill:rgba(95,211,188,.14)}
-.chart .line{stroke:var(--accent);stroke-width:4;fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.chart .area{opacity:.16}
+.chart .line{stroke-width:4;fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .chart .now{stroke:var(--text);stroke-width:2;stroke-dasharray:6 6;vector-effect:non-scaling-stroke}
 .chart .ticks{display:flex;justify-content:space-between;margin-top:10px;font-size:21px;color:var(--muted)}
 
@@ -66,3 +66,6 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--b
 .toast{position:absolute;left:500px;width:820px;bottom:110px;padding:22px 34px;border-radius:16px;
   background:#2b2d32;color:var(--text);font-size:28px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
 .toast.good{border-left:6px solid var(--accent)}.toast.error{border-left:6px solid var(--bad)}
+.row .edit{width:420px;font:inherit;color:#111;background:#fff;border:2px solid var(--accent);border-radius:8px;padding:4px 12px;margin-right:34px}
+.row.text .value{color:var(--text)}
+.row.text:focus .value{color:#111}
