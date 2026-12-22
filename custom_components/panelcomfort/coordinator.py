@@ -135,7 +135,7 @@ class PanelComfortCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             response.raise_for_status()
             payload = await response.json(content_type=None)
         if not isinstance(payload, dict) or payload.get("ok") is not True:
-            raise HomeAssistantError("PanelComfort returned an unsuccessful response")
+            raise HomeAssistantError(f"PanelComfort refused: {payload.get('error')}" if isinstance(payload, dict) and payload.get("error") else "PanelComfort refused the request")
         actual_id = str(payload.get("device_id", ""))
         if actual_id and self.device_id.startswith("legacy-"):
             # Adopt the TV's stable identity the first time a legacy entry sees it.
