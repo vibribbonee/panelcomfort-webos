@@ -31,3 +31,12 @@ async def test_moved_tv_is_found_by_its_device_id(hass, aioclient_mock):
             patch.object(discovery.asyncio, "Semaphore", return_value=__import__("asyncio").Semaphore(300)):
         found = await discovery.async_find_device(hass, 8765, "tv-1", force=True)
     assert found == {"host": "192.0.2.186", "port": 8765, "device_id": "tv-1"}
+
+
+async def test_an_emptied_address_searches_again(hass):
+    from custom_components.panelcomfort.config_flow import PanelComfortConfigFlow
+
+    schema = PanelComfortConfigFlow._user_schema("192.0.2.9", 8765)
+    assert schema({}) == {"port": 8765}, "the address typed before does not come back"
+    host = next(key for key in schema.schema if key == "host")
+    assert host.description["suggested_value"] == "192.0.2.9", "but it is still shown"

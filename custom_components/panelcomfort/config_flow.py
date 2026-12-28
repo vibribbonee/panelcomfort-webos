@@ -89,7 +89,8 @@ class PanelComfortConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _user_schema(host: str = "", port: int = DEFAULT_PORT):
         """Empty host retries discovery; a filled host performs direct pairing."""
         return vol.Schema({
-            vol.Optional(CONF_HOST, default=host): str,
+            # Suggested, not a default: a default would come back when the field is emptied.
+            vol.Optional(CONF_HOST, description={"suggested_value": host}): str,
             vol.Optional(CONF_PORT, default=port): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
         })
 
