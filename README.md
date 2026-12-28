@@ -4,7 +4,7 @@
 
 Dims a rooted LG webOS TV in the evening and brightens it in the morning.
 
-[![Add to Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vibribbonee&repository=panelcomfort-webos&category=integration)
+[![Add to Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=oddgadgets&repository=panelcomfort-webos&category=integration)
 
 ![PanelComfort on the TV: quick settings, the backlight now and today's curve](docs/tv-app.jpg)
 
@@ -20,7 +20,7 @@ It runs as a service on the TV, so it keeps working with the app closed. When th
 
 ## Install
 
-1. In **Homebrew Channel → Settings → Add repository**, add the [catalog](https://raw.githubusercontent.com/vibribbonee/webos-homebrew-catalog/main/repo.json) and install **PanelComfort**. Or get the IPK from [Releases](https://github.com/vibribbonee/panelcomfort-webos/releases/latest).
+1. In **Homebrew Channel → Settings → Add repository**, add the [catalog](https://raw.githubusercontent.com/oddgadgets/webos-homebrew-catalog/main/repo.json) and install **PanelComfort**. Or get the IPK from [Releases](https://github.com/oddgadgets/panelcomfort-webos/releases/latest).
 2. Open PanelComfort and press OK on **Set up**. It installs the service and finds your location.
 
 Up and Down pick a setting, Left and Right change it. Changes save on their own.
@@ -40,7 +40,7 @@ The first Home Assistant that connects is the only one that can control the TV. 
 - Webhook links are secrets.
 - **Set up** guesses your location from your internet address (ipapi.co). With a VPN it can be off; type them under **Schedule → Location** instead.
 
-[Settings and troubleshooting](docs/settings.md) · [Release notes](https://github.com/vibribbonee/panelcomfort-webos/releases/latest)
+[Settings and troubleshooting](docs/settings.md) · [Release notes](https://github.com/oddgadgets/panelcomfort-webos/releases/latest)
 
 Tested on LG UP78 (43UP78006LB), webOS 6.3.2-425.
 
